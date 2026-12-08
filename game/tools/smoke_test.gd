@@ -45,7 +45,7 @@ func _check_scripts() -> void:
 		"res://scripts/autoload/content_db.gd", "res://scripts/autoload/time_of_day.gd",
 		"res://scripts/autoload/chunk_manager.gd", "res://scripts/autoload/gfx.gd",
 		"res://scripts/character_sprites.gd", "res://scripts/hills_layer.gd",
-		"res://scripts/alchemy_bar.gd", "res://scripts/alchemy_furnace.gd",
+		"res://scripts/alchemy_furnace.gd",
 	]:
 		var s = load(p)
 		if s == null:

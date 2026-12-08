@@ -21,7 +21,15 @@ jobs:
         run: godot --headless --path game -s res://tools/validate_content.gd
 
       - name: Smoke test (script/asset/VFX/tileset/save roundtrip)
-        run: godot --headless --path game -s res://tools/smoke_test.gd
+        run: |
+          set +e
+          godot --headless --path game -s res://tools/smoke_test.gd > /tmp/smoke.log 2>&1
+          RC=$?
+          tail -20 /tmp/smoke.log
+          if [ $RC -ne 0 ]; then
+            grep -E "Parse Error|SCRIPT ERROR|Warning|smoke:" /tmp/smoke.log | tail -15 | cut -c1-240 | sed 's/^/::error::/'
+          fi
+          exit $RC
 
       - name: Headless benchmark (CPU frame-time smoke, informational)
         run: BENCH_SECONDS=5 BENCH_QUIT=1 godot --headless --path game res://benchmark.tscn
@@ -137,7 +145,8 @@ jobs:
           echo "export rc=$RC"
           if [ $RC -ne 0 ]; then
             echo "::error::export rc=$RC (SDK=$SDK ANDROID_HOME=${ANDROID_HOME:-none})"
-            tail -n 30 /tmp/export.log | cut -c1-240 | sed 's/^/::error::/'
+            awk '/configuration errors/,/Project export for preset/' /tmp/export.log | cut -c1-240 | sed 's/^/::error::/'
+            grep -E "Parse Error|SCRIPT ERROR|Invalid|not configured|Unable|missing" /tmp/export.log | tail -12 | cut -c1-240 | sed 's/^/::error::/'
           fi
           set -e
           test $RC -eq 0
