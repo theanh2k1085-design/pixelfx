@@ -107,10 +107,27 @@ jobs:
         run: |
           mkdir -p build
           set +e
+          # Godot 4.4 cần đường dẫn Android SDK cho export — tìm trong image và cấu hình
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$SDK" ] || [ ! -d "$SDK" ]; then
+            for d in /root/android-sdk /usr/lib/android-sdk /usr/local/android-sdk /opt/android-sdk; do
+              [ -d "$d" ] && SDK="$d" && break
+            done
+          fi
+          echo "SDK=$SDK HOME=$HOME"
+          if [ -n "$SDK" ]; then
+            mkdir -p "$HOME/.config/godot"
+            printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\n' "$SDK" > "$HOME/.config/godot/editor_settings-4.4.tres"
+            cat "$HOME/.config/godot/editor_settings-4.4.tres"
+          fi
           godot --headless --path game --export-debug "Android" build/tutien-debug.apk > /tmp/export.log 2>&1
           RC=$?
-          tail -n 40 /tmp/export.log
+          tail -n 30 /tmp/export.log
           echo "export rc=$RC"
+          if [ $RC -ne 0 ]; then
+            echo "::error::export rc=$RC (SDK=$SDK ANDROID_HOME=${ANDROID_HOME:-none})"
+            grep -iE "error|sdk|keystore|template|failed" /tmp/export.log | tail -15 | cut -c1-240 | sed 's/^/::error::/'
+          fi
           set -e
           test $RC -eq 0
           ls -la build/
