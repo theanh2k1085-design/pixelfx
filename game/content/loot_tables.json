@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "loot_tables": [
+    {
+      "id": "yeu_xa_huyen_coc",
+      "rolls": [1, 2],
+      "entries": [
+        { "item": "linh_thach_ha", "weight": 60, "count": [2, 6] },
+        { "item": "xa_dan", "weight": 25, "count": [1, 2] },
+        { "item": "tru_khi_dan", "weight": 10, "count": [1, 1] },
+        { "item": "ngoc_bich_ho", "weight": 5, "count": [1, 1] }
+      ]
+    },
+    {
+      "id": "linh_thao_linh_dien",
+      "rolls": [1, 1],
+      "entries": [
+        { "item": "thao_linh_chi", "weight": 70, "count": [1, 3] },
+        { "item": "linh_thach_ha", "weight": 25, "count": [1, 2] },
+        { "item": "tru_khi_dan", "weight": 5, "count": [1, 1] }
+      ]
+    }
+  ]
+}

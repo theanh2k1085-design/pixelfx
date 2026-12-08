@@ -1,0 +1,134 @@
+extends Control
+## HUD — bảng điều khiển cảm ứng tối giản (design/02 §5): D-pad, Sổ nhân vật, Lưu/Tải,
+## chu kỳ chất lượng, nhãn giờ. Mục tiêu chạm ≥ 48 dp.
+
+var player: Player = null
+var camera: FreeCamera2D = null
+var sheet: CharacterSheet = null
+
+var _time_label: Label = null
+var _toast_label: Label = null
+var _toast_timer := 0.0
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE      # chỉ nút mới ăn chạm
+	_build_top_bar()
+	_build_dpad()
+	_build_toast()
+
+func setup(p: Player, cam: FreeCamera2D, s: CharacterSheet) -> void:
+	player = p
+	camera = cam
+	sheet = s
+
+func _process(delta: float) -> void:
+	if _time_label:
+		_time_label.text = "Giờ %s · Mùa thu · %s · %d chunk" % [
+			TimeOfDay.hour_label(), Quality.tier_name(), World.chunk_count()]
+	if _toast_timer > 0.0:
+		_toast_timer -= delta
+		if _toast_timer <= 0.0 and _toast_label:
+			_toast_label.visible = false
+
+func toast(msg: String) -> void:
+	if _toast_label == null:
+		return
+	_toast_label.text = msg
+	_toast_label.visible = true
+	_toast_timer = 2.2
+
+# --- Xây UI bằng code (không asset; thay bằng theme pixel khi có art) ---
+
+func _make_button(text: String, size: Vector2) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = size
+	return b
+
+func _build_top_bar() -> void:
+	var top := HBoxContainer.new()
+	top.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	top.offset_left = 12
+	top.offset_top = 10
+	top.offset_right = 628
+	top.offset_bottom = 58
+	top.mouse_filter = Control.MOUSE_FILTER_PASS
+	add_child(top)
+
+	_time_label = Label.new()
+	_time_label.text = "Giờ 08:00"
+	_time_label.add_theme_font_size_override("font_size", 12)
+	_time_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_time_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(_time_label)
+
+	var b_sheet := _make_button("Sổ (TAB)", Vector2(84, 48))
+	b_sheet.pressed.connect(func():
+		if sheet:
+			sheet.toggle())
+	top.add_child(b_sheet)
+
+	var b_save := _make_button("Lưu (F5)", Vector2(84, 48))
+	b_save.pressed.connect(func():
+		SaveMgr.save_game("slot1")
+		toast("Đã lưu vào slot 1"))
+	top.add_child(b_save)
+
+	var b_load := _make_button("Tải (F9)", Vector2(84, 48))
+	b_load.pressed.connect(func():
+		if SaveMgr.load_game("slot1") == OK:
+			toast("Đã tải slot 1")
+		else:
+			toast("Chưa có save"))
+	top.add_child(b_load)
+
+	var b_q := _make_button("Chất lượng", Vector2(96, 48))
+	b_q.pressed.connect(func():
+		Quality.cycle_tier()
+		toast("Chất lượng: " + Quality.tier_name()))
+	top.add_child(b_q)
+
+func _build_dpad() -> void:
+	var dpad := Control.new()
+	dpad.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	dpad.offset_left = 16
+	dpad.offset_top = -168
+	dpad.offset_right = 184
+	dpad.offset_bottom = -12
+	dpad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(dpad)
+
+	var mk := func(text: String, pos: Vector2, action: String):
+		var b := _make_button(text, Vector2(52, 52))
+		b.position = pos
+		b.mouse_filter = Control.MOUSE_FILTER_STOP
+		b.button_down.connect(func(): Input.action_press(action))
+		b.button_up.connect(func(): Input.action_release(action))
+		dpad.add_child(b)
+
+	mk.call("↑", Vector2(56, 0), "move_up")
+	mk.call("←", Vector2(0, 56), "move_left")
+	mk.call("↓", Vector2(56, 56), "move_down")
+	mk.call("→", Vector2(112, 56), "move_right")
+
+	# nút quay camera về nhân vật (thay cho double-tap)
+	var home := _make_button("⌂", Vector2(52, 52))
+	home.position = Vector2(126, 0)
+	home.pressed.connect(func():
+		if camera:
+			camera.recenter())
+	dpad.add_child(home)
+
+func _build_toast() -> void:
+	_toast_label = Label.new()
+	_toast_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_toast_label.offset_top = 64
+	_toast_label.offset_bottom = 92
+	_toast_label.offset_left = -140
+	_toast_label.offset_right = 140
+	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast_label.add_theme_font_size_override("font_size", 13)
+	_toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast_label.visible = false
+	add_child(_toast_label)

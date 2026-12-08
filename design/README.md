@@ -41,6 +41,13 @@ Bộ tài liệu thiết kế cho tựa game **tu tiên (xianxia) thế giới m
 
 ---
 
+## Trạng thái triển khai
+
+Bản scaffold **chạy được** của thiết kế đã nằm tại [`../game/`](../game/README.md) — project Godot 4
+đích danh (Android preset, autoload ContentDB/Save/Quality/TimeOfDay/ChunkManager, camera cảm ứng,
+Character Sheet 3 tab, dữ liệu JSON mẫu, CI validate). Mở `game/project.godot` bằng Godot 4.4+ là
+chạy ngay; các chương dưới đây là "hợp đồng" để hoàn thiện dần bản scaffold đó.
+
 ## Cách đọc & cách dùng
 
 1. **Đọc theo thứ tự 1 → 7** nếu bạn muốn một bức tranh tổng thể; mỗi chương có mục

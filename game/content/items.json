@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "items": [
+    {
+      "id": "tru_khi_dan",
+      "name": "Tụ Khí Đan",
+      "type": "dan_duoc",
+      "rank": "hoang",
+      "icon": "",
+      "effects": [{ "stat": "tu_vi", "value": 200, "when": "use" }],
+      "price": { "currency": "linh_thach_ha", "value": 12 },
+      "stack": 99
+    },
+    {
+      "id": "thao_linh_chi",
+      "name": "Linh Chi Thảo",
+      "type": "nguyen_lieu",
+      "rank": "hoang",
+      "icon": "",
+      "effects": [],
+      "price": { "currency": "linh_thach_ha", "value": 6 },
+      "stack": 99
+    },
+    {
+      "id": "linh_thach_ha",
+      "name": "Linh Thạch Hạ Phẩm",
+      "type": "linh_thach",
+      "rank": "pham",
+      "icon": "",
+      "effects": [],
+      "price": { "currency": "linh_thach_ha", "value": 1 },
+      "stack": 9999
+    },
+    {
+      "id": "xa_dan",
+      "name": "Xà Đan",
+      "type": "nguyen_lieu",
+      "rank": "hoang",
+      "icon": "",
+      "effects": [],
+      "price": { "currency": "linh_thach_ha", "value": 15 },
+      "stack": 99
+    },
+    {
+      "id": "ngoc_bich_ho",
+      "name": "Ngọc Bích Hồ",
+      "type": "phap_bao",
+      "rank": "huyen",
+      "icon": "",
+      "effects": [{ "stat": "linh_luc_max", "value": 150, "when": "equip" }],
+      "price": { "currency": "linh_thach_ha", "value": 800 },
+      "stack": 1
+    },
+    {
+      "id": "kiem_thanh_phong",
+      "name": "Thanh Phong Kiếm",
+      "type": "phap_bao",
+      "rank": "hoang",
+      "icon": "",
+      "effects": [{ "stat": "sat_thuong", "value": 18, "when": "equip" }],
+      "price": { "currency": "linh_thach_ha", "value": 260 },
+      "stack": 1
+    },
+    {
+      "id": "dan_lo_thanh_tam",
+      "name": "Thanh Tâm Lô",
+      "type": "phap_bao",
+      "rank": "hoang",
+      "icon": "",
+      "effects": [{ "stat": "luyen_dan_hieu_suat", "value": 0.1, "when": "equip" }],
+      "price": { "currency": "linh_thach_ha", "value": 320 },
+      "stack": 1
+    },
+    {
+      "id": "ho_tam_kinh",
+      "name": "Hộ Tâm Kính",
+      "type": "phap_bao",
+      "rank": "hoang",
+      "icon": "",
+      "effects": [{ "stat": "the_phach", "value": 40, "when": "equip" }],
+      "price": { "currency": "linh_thach_ha", "value": 210 },
+      "stack": 1
+    },
+    {
+      "id": "phu_toc",
+      "name": "Phù Tốc",
+      "type": "phu",
+      "rank": "pham",
+      "icon": "",
+      "effects": [{ "stat": "toc_do", "value": 0.2, "when": "use", "duration": 60 }],
+      "price": { "currency": "linh_thach_ha", "value": 8 },
+      "stack": 20
+    }
+  ]
+}

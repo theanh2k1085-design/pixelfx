@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "realms": [
+    {
+      "id": "pham_nhan",
+      "name": "Phàm Nhân",
+      "order": 10,
+      "tiers": 1,
+      "tu_vi_per_tier": 1000,
+      "stat_bonus": {},
+      "tho_nguyen": 100,
+      "breakthrough": {
+        "location_tags": ["linh_mach", "trận_pháp"],
+        "items": [{ "id": "tru_khi_dan", "count": 1 }],
+        "thien_kiep": { "lightning_bolts": 0, "weather": "thanh_minh" }
+      }
+    },
+    {
+      "id": "lam_khi",
+      "name": "Luyện Khí",
+      "order": 20,
+      "tiers": 9,
+      "tu_vi_per_tier": 1000,
+      "stat_bonus": { "linh_luc_max": 200, "the_phach": 60, "than_thuc": 40 },
+      "tho_nguyen": 180,
+      "breakthrough": {
+        "location_tags": ["linh_mach", "trận_pháp"],
+        "items": [{ "id": "tru_khi_dan", "count": 2 }, { "id": "linh_thach_ha", "count": 20 }],
+        "thien_kiep": { "lightning_bolts": 0, "weather": "thanh_minh" }
+      }
+    },
+    {
+      "id": "truc_co",
+      "name": "Trúc Cơ",
+      "order": 30,
+      "tiers": 3,
+      "tu_vi_per_tier": 10000,
+      "stat_bonus": { "linh_luc_max": 400, "the_phach": 120, "than_thuc": 80 },
+      "tho_nguyen": 300,
+      "breakthrough": {
+        "required_can_co": "trung_pham",
+        "location_tags": ["linh_mach", "trận_pháp"],
+        "items": [{ "id": "linh_thach_ha", "count": 50 }, { "id": "tru_khi_dan", "count": 2 }],
+        "thien_kiep": { "lightning_bolts": 3, "weather": "thien_kiep_1" }
+      }
+    },
+    {
+      "id": "kim_dan",
+      "name": "Kim Đan",
+      "order": 40,
+      "tiers": 3,
+      "tu_vi_per_tier": 60000,
+      "stat_bonus": { "linh_luc_max": 1200, "the_phach": 300, "than_thuc": 220 },
+      "tho_nguyen": 800,
+      "breakthrough": {
+        "required_can_co": "thuong_pham",
+        "location_tags": ["linh_mach", "trận_pháp"],
+        "items": [{ "id": "ngoc_bich_ho", "count": 1 }, { "id": "linh_thach_ha", "count": 200 }],
+        "thien_kiep": { "lightning_bolts": 6, "weather": "thien_kiep_2" }
+      }
+    }
+  ]
+}

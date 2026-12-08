@@ -1,0 +1,57 @@
+name: game-build
+
+on:
+  push:
+    paths: ["game/**", ".github/workflows/game-build.yml"]
+  pull_request:
+    paths: ["game/**"]
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    container: barichello/godot-ci:4.4
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Import project
+        run: godot --headless --path game --import
+
+      - name: Validate content (JSON, id, tham chiếu chéo)
+        run: godot --headless --path game -s res://tools/validate_content.gd
+
+  build-android:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    container: barichello/godot-ci:4.4
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Import project
+        run: godot --headless --path game --import
+
+      - name: Setup debug keystore (tự sinh, không cần secret)
+        run: |
+          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android \
+            -keystore /tmp/debug.keystore -storepass android \
+            -dname "CN=Android Debug,O=Android,C=US" -validity 9999
+          sed -i 's|keystore/debug=""|keystore/debug="/tmp/debug.keystore"|' game/export_presets.cfg
+          sed -i 's|keystore/debug_user=""|keystore/debug_user="androiddebugkey"|' game/export_presets.cfg
+          sed -i 's|keystore/debug_password=""|keystore/debug_password="android"|' game/export_presets.cfg
+
+      - name: Setup release keystore (khi có secret)
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_B64" ]; then
+            echo "$ANDROID_KEYSTORE_B64" | base64 -d > /tmp/release.keystore
+            sed -i 's|keystore/release=""|keystore/release="/tmp/release.keystore"|' game/export_presets.cfg
+          fi
+
+      - name: Export APK (debug)
+        run: godot --headless --path game --export-debug "Android" build/tutien-debug.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tutien-apk
+          path: build/

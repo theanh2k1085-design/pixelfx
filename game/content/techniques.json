@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "techniques": [
+    {
+      "id": "loi_van_tam_thuc",
+      "name": "Lôi Vân Tam Thức",
+      "grade": "hoang",
+      "element": ["kim", "loi"],
+      "tiers": 9,
+      "learn": { "realm": "lam_khi", "linh_can_any": ["kim", "loi", "phong"] },
+      "passives": [{ "stat": "toc_do_ngu_kiem", "per_tier": 0.05 }],
+      "skills": ["kiem_khi_tram", "loi_hoa_thien", "kiem_quyet_lech"]
+    },
+    {
+      "id": "thuy_moc_thanh_y",
+      "name": "Thủy Mộc Thanh Y",
+      "grade": "hoang",
+      "element": ["thuy", "moc"],
+      "tiers": 9,
+      "learn": { "realm": "lam_khi", "linh_can_any": ["thuy", "moc", "ngoc_khi"] },
+      "passives": [{ "stat": "linh_luc_max", "per_tier": 0.06 }],
+      "skills": ["hoa_vu_than_phap", "moc_can_tri", "thuy_thien_quyet"]
+    },
+    {
+      "id": "that_tinh_kiem_phat",
+      "name": "Thất Tình Kiếm Pháp",
+      "grade": "huyen",
+      "element": ["kim"],
+      "tiers": 6,
+      "learn": { "realm": "truc_co", "linh_can_any": ["kim"] },
+      "passives": [{ "stat": "sat_thuong", "per_tier": 0.04 }],
+      "skills": ["kiem_khi_tram", "kiem_quyet_lech"]
+    }
+  ]
+}

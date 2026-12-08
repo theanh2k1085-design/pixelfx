@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "characters": [
+    {
+      "id": "lam_van_kiem",
+      "display_name": "Lâm Vấn Kiếm",
+      "dao_hieu": "Trảm Phong",
+      "gender": "nam",
+      "faction": "tan_tu",
+      "linh_can": { "chinh": "kim", "phu": "phong", "di": "loi", "di_rate": 0.03 },
+      "realm": { "id": "lam_khi", "tier": 3 },
+      "tu_vi": 6200,
+      "base_stats": {
+        "linh_luc": 1240, "linh_luc_max": 1600,
+        "khi_huyet": 520, "khi_huyet_max": 600,
+        "the_phach": 780, "than_thuc": 620,
+        "toc_do_ngu_kiem": 8.2, "toc_do": 6.5
+      },
+      "start_items": ["kiem_thanh_phong", "tru_khi_dan", "ho_tam_kinh", "linh_thach_ha"],
+      "technique": "loi_van_tam_thuc"
+    },
+    {
+      "id": "to_linh_chi",
+      "display_name": "Tô Linh Chi",
+      "dao_hieu": "Mộc Tâm",
+      "gender": "nu",
+      "faction": "tan_tu",
+      "linh_can": { "chinh": "moc", "phu": "thuy", "di": "ngoc_khi", "di_rate": 0.05 },
+      "realm": { "id": "lam_khi", "tier": 2 },
+      "tu_vi": 3100,
+      "base_stats": {
+        "linh_luc": 1580, "linh_luc_max": 2000,
+        "khi_huyet": 380, "khi_huyet_max": 460,
+        "the_phach": 560, "than_thuc": 940,
+        "toc_do_ngu_kiem": 6.4, "toc_do": 7.2
+      },
+      "start_items": ["dan_lo_thanh_tam", "thao_linh_chi", "phu_toc", "linh_thach_ha"],
+      "technique": "thuy_moc_thanh_y"
+    }
+  ]
+}

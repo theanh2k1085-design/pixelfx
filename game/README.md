@@ -1,0 +1,86 @@
+# Tu Tiên Pixel Demo — project Godot 4 (Android)
+
+Skeleton **chạy được ngay** của tựa game tu tiên pixel art / HD-2D, triển khai theo bộ thiết kế
+[`../design/`](../design/README.md). Không cần asset nhị phân: thế giới demo, nhân vật, UI đều
+vẽ bằng code — mở lên là chạy, sau đó thay dần bằng art thật.
+
+## Yêu cầu
+
+- **Godot 4.4+** (renderer Mobile — khớp khi export Android) — https://godotengine.org
+- Android: Android Studio/SDK + **Export Templates** cùng phiên bản Godot (Project → Export →
+  Install export templates…).
+
+## Chạy thử trên máy tính
+
+1. Mở Godot → *Import* → chọn `game/project.godot` → *Run* (F5).
+2. Điều khiển:
+   | Cử chỉ / phím | Tác dụng |
+   |---|---|
+   | WASD / mũi tên / D-pad ảo | Di chuyển |
+   | Vuốt 1 ngón (giữ chuột trái) | Kéo camera tự do ngắm cảnh |
+   | Chụm 2 ngón (cuộn chuột) | Zoom mượt 0.5×–4× |
+   | Double-tap / nút ⌂ | Camera quay về nhân vật |
+   | TAB | Mở/đóng bản thông tin nhân vật (3 tab) |
+   | F5 / F9 | Lưu / Tải `slot1` (JSON ở `user://saves/`) |
+   | F1–F4, F6 | Nhảy thời gian: rạng đông → sáng → trưa → chiều tà → đêm |
+   | Nút "Chất lượng" | Xoay tier Thấp → Trung → Cao (30/60 fps) |
+
+## Export Android (APK/AAB)
+
+1. *Project → Export… → Add… → Android* (preset "Android" đã có sẵn trong `export_presets.cfg`).
+2. Cài **Android SDK** (Preferences → Export → Android: đường dẫn SDK, debug keystore — nút
+   *Create debug keystore* của editor sẽ tự sinh).
+3. Đổi `package/unique_name` trong preset (mặc định `com.example.tutien`).
+4. *Export Project* → APK (debug) hoặc AAB (release, cần keystore release của bạn).
+5. Cài lên máy: `adb install build/tutien-debug.apk` (đã bật *emulate touch from mouse* để test
+   cử chỉ cảm ứng ngay trên desktop).
+
+CI/CD: [`.github/workflows/game-build.yml`](../.github/workflows/game-build.yml) — validate JSON
+mỗi push, build APK khi chạy tay (`workflow_dispatch`), chi tiết ở
+[`design/06-github-pipeline.md`](../design/06-github-pipeline.md).
+
+## Cấu trúc
+
+```
+game/
+├── project.godot            # 640×360 stretch viewport + scale NGUYÊN SỐ (pixel-perfect),
+│                            # filter Nearest, renderer Mobile, snap 2D pixel
+├── export_presets.cfg       # preset Android (arm64 + armeabi-v7a)
+├── main.tscn                # scene gốc — mọi thứ được main.gd dựng bằng code
+├── content/                 # ★ DỮ LIỆU GAME (JSON) — thêm nội dung không sửa code
+│   ├── realms.json          #   cảnh giới & đột phá (Phàm → Kim Đan…)
+│   ├── techniques.json      #   công pháp
+│   ├── items.json           #   vật phẩm / đan dược / pháp bảo
+│   ├── loot_tables.json     #   bảng rơi
+│   └── characters.json      #   template nam (Lâm Vấn Kiếm) & nữ (Tô Linh Chi)
+├── scripts/
+│   ├── main.gd              # dựng scene demo: trời → parallax → chunk → player → camera → HUD
+│   ├── character_data.gd    # Resource nhân vật (UI chỉ bind, không tự tính)
+│   ├── player.gd            # di chuyển + sprite chibi 2-đầu placeholder (64 px)
+│   ├── chunk.gd             # chunk 32×32 tile vẽ procedural, tất định theo toạ độ
+│   ├── hills_layer.gd       # đồi parallax (chiều sâu giả lập — design/01 §3.3)
+│   ├── free_camera_2d.gd    # camera cảm ứng: pinch zoom, vuốt, double-tap, pixel snap
+│   ├── motes.gd             # đốm linh khí (CPUParticles2D + budget theo tier)
+│   ├── hud.gd               # D-pad, Sổ/Lưu/Tải/Chất lượng, nhãn giờ
+│   ├── character_sheet.gd   # bản thông tin nhân vật 3 tab (design/02 §3)
+│   ├── gfx.gd               # tiện ích không asset (texture đèn radial…)
+│   └── autoload/            # ContentDB · GameState · SaveMgr · Quality · TimeOfDay · World
+└── tools/validate_content.gd  # check JSON/id — chạy trong CI
+```
+
+## Thay art thật vào đâu
+
+| Placeholder hiện tại | Thay bằng | Ghi chú |
+|---|---|---|
+| `chunk.gd._draw()` | `TileMapLayer` scene per-chunk (32×32 tile, atlas ≤ 2048²) | Chuẩn tile & bảng màu: [design/01 §5–7](../design/01-art-lighting.md) |
+| `player.gd._draw()` | `SpriteFrames` 64×64 (2 đầu) + normal map `_n` | [design/02 §2](../design/02-character-ui.md) |
+| Đèn placeholder | `PointLight2D` + `texture_normal` | Ngân sách đèn: [design/05](../design/05-performance-android.md) |
+| Hiệu ứng (chưa có) | Sprite sheet từ **pixelfx**: `node tools/render.mjs <id> --sheet` | [design/01 §8](../design/01-art-lighting.md) |
+
+## Kiểm tra dữ liệu trước khi build
+
+```bash
+godot --headless --path game -s res://tools/validate_content.gd
+```
+
+→ Exit 0: JSON hợp lệ (id duy nhất, tham chiếu realm/item/technique đều tồn tại).
