@@ -40,6 +40,16 @@ namespace TuTien
         public static event Action<SpiritRootSnapshot> SpiritRootAssigned;
         public static event Action<OfflineReport> OfflineReportReady;
 
+        // ----- Nhiệm vụ (Quest) -----
+        /// <summary>Nhận nhiệm vụ mới. Tham số: questId.</summary>
+        public static event Action<string> QuestAccepted;
+        /// <summary>Tiến độ nhiệm vụ đổi. Tham số: (questId, hoàn thành 0..1).</summary>
+        public static event Action<string, float> QuestProgressChanged;
+        /// <summary>Nhiệm vụ hoàn thành + đã cấp thưởng. Tham số: questId.</summary>
+        public static event Action<string> QuestCompleted;
+        /// <summary>Danh sách nhiệm vụ đang theo thay đổi (nhận/bỏ/xong) — UI dựng lại.</summary>
+        public static event Action QuestListChanged;
+
         // ----- Tiện ích -----
         public static event Action<string> Toast;                      // thông báo ngắn
         public static event Action SaveCompleted;
@@ -62,6 +72,12 @@ namespace TuTien
         public static void RaiseSpiritStoneChanged(int total) => SpiritStoneChanged?.Invoke(total);
         public static void RaiseSpiritRootAssigned(in SpiritRootSnapshot r) => SpiritRootAssigned?.Invoke(r);
         public static void RaiseOfflineReportReady(in OfflineReport r) => OfflineReportReady?.Invoke(r);
+        // ----- Nhiệm vụ -----
+        public static void RaiseQuestAccepted(string questId) => QuestAccepted?.Invoke(questId);
+        public static void RaiseQuestProgressChanged(string questId, float completion01) => QuestProgressChanged?.Invoke(questId, completion01);
+        public static void RaiseQuestCompleted(string questId) => QuestCompleted?.Invoke(questId);
+        public static void RaiseQuestListChanged() => QuestListChanged?.Invoke();
+
         public static void RaiseToast(string msg) => Toast?.Invoke(msg);
         public static void RaiseSaveCompleted() => SaveCompleted?.Invoke();
 
@@ -90,6 +106,10 @@ namespace TuTien
             SpiritStoneChanged = null;
             SpiritRootAssigned = null;
             OfflineReportReady = null;
+            QuestAccepted = null;
+            QuestProgressChanged = null;
+            QuestCompleted = null;
+            QuestListChanged = null;
             Toast = null;
             SaveCompleted = null;
         }

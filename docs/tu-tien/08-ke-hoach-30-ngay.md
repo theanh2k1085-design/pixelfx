@@ -19,7 +19,8 @@ tích tu vi, có save/load tối thiểu.
 | Ngày | Việc chính | Chi tiết | DoD (xong khi) |
 |---:|---|---|---|
 | **1** | Cài đặt môi trường | Unity 6 LTS + Android module; tạo project 2D URP; copy `tutien/unity-project/Assets/_Project` vào; cài 6 package | Project mở không lỗi, có thư mục `_Project`, Console sạch |
-| **2** | Data pipeline | Chạy `node tutien/tools/sync-fx.mjs` + `realm-balance.mjs`; menu Tu Tiên ▸ 1 Import → ▸ 5 Seed Content → ▸ 2 Validate | `OK — 10 cảnh giới, 42 bậc`; 11 sheet trong `Resources/Atlas`; 8 ItemSO + 3 ManualSO + 3 RecipeSO |
+| **2** | Data pipeline | Chạy `node tutien/tools/sync-fx.mjs` + `realm-balance.mjs`; menu Tu Tiên ▸ 1 Import → ▸ 5 Seed Content → ▸ 5c Seed Nhiệm Vụ → ▸ 2 Validate | `OK — 10 cảnh giới, 42 bậc`; 11 sheet trong `Resources/Atlas`; 8 ItemSO + 3 ManualSO + 3 RecipeSO + **7 QuestSO** |
+| **2b** | **Lối tắt 5 phút** *(tuỳ chọn, nên làm)* | Menu **Tu Tiên ▸ 6. Tạo Scene Chơi Được (Demo)** → bấm Play | Scene chạy được: joystick, quái, hái thảo, 8 panel, tracker nhiệm vụ. **Dùng làm mốc đối chiếu** cho các ngày sau |
 | **3** | Grid & Tilemap | Tạo `Cave_Stage`, Grid + 4 Tilemap, sorting layer, CompositeCollider2D | Vẽ được map 20×12, nhân vật placeholder va chạm đá |
 | **4** | Player + Animator | Prefab Player đủ component GĐ1; Blend Tree 4 hướng (dùng sprite tạm 16×24 nếu chưa có art) | Nhân vật chạy 4 hướng, animation idle/walk |
 | **5** | Joystick cảm ứng | Canvas + VirtualJoystick + nút Tĩnh Tọa; build APK **đầu tiên** cài lên máy | Đi lại mượt trên điện thoại, đa chạm không kẹt |
@@ -34,6 +35,7 @@ tích tu vi, có save/load tối thiểu.
 | Xài `Input.GetMouseButton` cho joystick | Dùng `VirtualJoystick` có sẵn (đa chạm) |
 | Build lần đầu lỗi SDK/Gradle | Làm ngày 5 chứ không để cuối tuần — lỗi build dễ tốn 1 ngày |
 | Đặt PPU lộn xộn | Dùng preset import (Chương 2) ngay ngày 2 |
+| Không có "mốc đối chiếu" nên không biết mình lắp đúng chưa | Ngày 2b sinh scene demo rồi so từng component — thấy thiếu gì thì bổ sung |
 
 ---
 

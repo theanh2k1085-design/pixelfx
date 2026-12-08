@@ -31,6 +31,7 @@ namespace TuTien
         [SerializeField] private CultivationManager cultivation;
         [SerializeField] private InventorySystem inventory;
         [SerializeField] private SaveManager saveManager;
+        [SerializeField] private QuestManager questManager;
         [SerializeField] private PlayerController playerController;
 
         [Header("Cấu hình")]
@@ -49,6 +50,8 @@ namespace TuTien
         public CultivationManager Cultivation => cultivation;
         public InventorySystem Inventory => inventory;
         public SaveManager Save => saveManager;
+        /// <summary>Hệ nhiệm vụ (null nếu scene không gắn QuestManager).</summary>
+        public QuestManager Quests => questManager;
         private AlchemySystem _alchemyCache;
         /// <summary>AlchemySystem là "scene system" — tìm lười 1 lần, rồi cache.</summary>
         public AlchemySystem Alchemy => _alchemyCache != null ? _alchemyCache : (_alchemyCache = FindObjectOfType<AlchemySystem>());
@@ -75,6 +78,7 @@ namespace TuTien
             if (cultivation == null) cultivation = FindObjectOfType<CultivationManager>();
             if (inventory == null) inventory = FindObjectOfType<InventorySystem>();
             if (saveManager == null) saveManager = FindObjectOfType<SaveManager>();
+            if (questManager == null) questManager = FindObjectOfType<QuestManager>();
             if (playerController == null) playerController = FindObjectOfType<PlayerController>();
 
             if (saveManager == null)
@@ -97,6 +101,10 @@ namespace TuTien
             if (saveManager != null) saveManager.LoadGame();
             if (cultivation != null) cultivation.InitializeFromSave();
             if (inventory != null) inventory.InitializeFromSave();
+
+            // Nhiệm vụ khởi tạo SAU cùng: cần cảnh giới + túi đồ đã nạp để đánh giá mục tiêu
+            // dạng "đạt bậc X" / "sở hữu N vật phẩm" ngay khi nhận nhiệm vụ tân thủ.
+            if (questManager != null) questManager.InitializeFromSave();
             _lastInputTime = Time.unscaledTime;
         }
 

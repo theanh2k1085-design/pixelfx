@@ -29,6 +29,10 @@ namespace TuTien
         public ManualSO[] manuals;
         public RecipeSO[] recipes;
 
+        [Header("Nhiệm vụ")]
+        [Tooltip("Toàn bộ QuestSO. QuestManager tự nạp nếu không gán tay trong scene.")]
+        public QuestSO[] quests = new QuestSO[0];
+
         [Header("Khởi đầu (new game)")]
         [Tooltip("Vật phẩm tân thủ.")]
         public List<ItemStack> startingItems = new List<ItemStack>();

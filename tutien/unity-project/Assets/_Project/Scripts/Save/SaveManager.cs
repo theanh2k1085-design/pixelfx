@@ -172,6 +172,10 @@ namespace TuTien
             var shop = FindObjectOfType<ShopSystem>();
             if (shop != null) data.shopSoldCounts = shop.CaptureSoldCounts();
 
+            // Nhiệm vụ: tiến độ từng mục tiêu (dùng khoá questId + chỉ số, không theo thứ tự mảng).
+            var quests = FindObjectOfType<QuestManager>();
+            if (quests != null) data.quests = quests.Capture();
+
             return data;
         }
 
@@ -246,6 +250,13 @@ namespace TuTien
         private void ApplyToSystems(SaveData data)
         {
             if (data == null) return;
+
+            // Nhiệm vụ nạp TRƯỚC: EvaluateInstantObjectives cần biết cảnh giới/túi đồ cũ…
+            // nhưng tiến độ đã lưu là chính xác, nên chỉ cần Restore là đủ. Đặt trước để
+            // QuestManager.Restore có _byId sẵn (BuildIndex đã chạy trong Awake).
+            var questManager = FindObjectOfType<QuestManager>();
+            if (questManager != null) questManager.Restore(data.quests);
+
             if (cultivation != null) cultivation.Restore(data.cultivation);
             if (inventory != null) inventory.Restore(data.inventory);
             if (statusEffects != null) statusEffects.Restore(data.effects);
@@ -350,6 +361,9 @@ namespace TuTien
         [Tooltip("Số lượt đã mua ở ShopSystem — giữ lạm phát giá giữa các phiên chơi.")]
         public int[] shopSoldCounts = new int[0];
 
+        [Tooltip("Tiến độ nhiệm vụ (đang theo / đã xong / từng mục tiêu).")]
+        public QuestSaveState quests = new QuestSaveState();
+
         public static SaveData CreateNew(long nowTicks) => new SaveData
         {
             meta = new SaveMeta { createdAtUtcTicks = nowTicks, savedAtUtcTicks = nowTicks, version = 1, saveCount = 0 },
@@ -359,6 +373,7 @@ namespace TuTien
             alchemy = new AlchemyState(),
             settings = new SettingsState(),
             shopSoldCounts = new int[0],
+            quests = new QuestSaveState(),
         };
     }
 

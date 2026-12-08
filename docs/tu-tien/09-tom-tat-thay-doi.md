@@ -1,4 +1,4 @@
-# TÓM TẮT THAY ĐỔI CODE — đợt "hoàn thiện gameplay"
+# TÓM TẮT THAY ĐỔI CODE — 2 đợt (hoàn thiện gameplay + nhiệm vụ/scene)
 
 Tài liệu gốc: `docs/tu-tien/README.md` (mục lục).
 File này ghi lại **những gì đã thay đổi trong `Scripts/` ở đợt cuối**, để bạn đọc nhanh
@@ -100,15 +100,71 @@ trống, lò đan không có đan phương, shop không có hàng. `ContentSeede
 | **Tu Tiên ▸ 5** | 8 ItemSO (3 dược liệu, 3 đan, 2 pháp bảo) + 3 ManualSO + 3 RecipeSO + 3 vật phẩm tân thủ |
 | **Tu Tiên ▸ 2** | Validate: bắt cảnh giới thiếu, item trùng ID, recipe trỏ item rỗng… |
 | **Tu Tiên ▸ 5b** | Xoá sạch nội dung mẫu (có hộp thoại xác nhận) |
+| **Tu Tiên ▸ 5c** | 7 `QuestSO` nối chuỗi tân thủ + gán vào `GameBalance.quests` |
+| **Tu Tiên ▸ 5d** | Xoá nhiệm vụ do seeder tạo |
+| **Tu Tiên ▸ 6** | **Sinh scene chơi được** (`PlayableSceneBuilder`, ~2.100 dòng) |
+| **Tu Tiên ▸ 6b** | Sinh scene ở thư mục tuỳ chọn |
 
 `DebugConsole` bù phần còn lại: test trên máy thật cần cộng tiền/nhảy bậc mà không có Console —
 chạm 3 ngón là mở. Toàn bộ nằm trong `#if DEVELOPMENT_BUILD || UNITY_EDITOR`, nên **bản release
 không chứa** (không thể bị lợi dụng).
 
+---
+
+## 4d. ĐỢT 2 — Hệ nhiệm vụ & sinh scene
+
+### 4d.1. File mới (đợt 2)
+
+| File | Dòng | Nội dung |
+|---|---|---|
+| `Scripts/Data/QuestSO.cs` | ~160 | `QuestObjectiveType` (7), `QuestObjective`, `QuestReward`, `QuestCategory`, `QuestSO` + `Validate()` |
+| `Scripts/Core/QuestManager.cs` | ~575 | Singleton, 5 event hook, cộng dồn, hoàn thành, thưởng, save/load, `DebugDumpState()` |
+| `Scripts/UI/QuestPanelUI.cs` | ~330 | Panel + tracker HUD; tách host/content để tracker chạy khi panel đóng |
+| `Scripts/UI/SimpleButtonTint.cs` | ~70 | Phản hồi chạm (nhún + đổi màu) cho nút tự sinh |
+| `Editor/PlayableSceneBuilder.cs` | ~2.100 | Sinh scene ~120 GameObject + gán reference bằng `SerializedObject` |
+| `Editor/QuestSeeder.cs` | ~186 | 7 nhiệm vụ tân thủ nối chuỗi |
+
+### 4d.2. File sửa (đợt 2)
+
+| File | Thay đổi |
+|---|---|
+| `Core/EventBus.cs` | +4 event (`QuestAccepted`, `QuestProgressChanged`, `QuestCompleted`, `QuestListChanged`) + 4 `Raise*` + `ResetAll()` gỡ |
+| `Core/GameBalance.cs` | +`public QuestSO[] quests` (registry nhiệm vụ) |
+| `Core/GameManager.cs` | +`questManager` field, `Quests` property, tự tìm, gọi `InitializeFromSave()` **sau** save/cultivation/inventory |
+| `Save/SaveManager.cs` | +`SaveData.quests`; `CaptureData()` chụp; `ApplyToSystems()` nạp **trước** cultivation |
+| `Cultivation/CultivationManager.cs` | +hook `ReportMeditationSecond()` mỗi **giây** khi thiền (không phải mỗi frame) |
+| `UI/HudController` | (không sửa) — nút NHIỆM VỤ nối trực tiếp `onClick` trong builder |
+
+### 4d.3. Sáu lỗi "âm thầm" phát hiện & sửa khi viết scene builder
+
+Đây là giá trị lớn nhất của đợt này — mỗi lỗi đều **không gây lỗi biên dịch**, chỉ gây hành vi sai:
+
+| # | Lỗi | Triệu chứng | Sửa |
+|---|---|---|---|
+| 1 | Sprite từ `new Texture2D()` là object runtime, không GUID | Lưu scene → mở lại: hình biến mất | Ghi PNG + `ImportAsset` + `LoadAssetAtPath` |
+| 2 | Layer chưa khai báo → `NameToLayer` trả −1 | Kiếm bay không đánh, nút Tương Tác không hiện | `EnsureLayers()` ghi vào TagManager |
+| 3 | `Image.Type.Filled` bỏ qua `fillAmount` khi `sprite == null` | Thanh máu/tu vi đầy 100% vĩnh viễn | Gán `UiSprite` 8×8 trắng |
+| 4 | Tắt cả panel → `OnEnable` không chạy | Bảng offline/độ kiếp/tracker im lặng | Host active, chỉ ẩn `Content` con |
+| 5 | `AddComponent<CanvasGroup>()` lần 2 | Unity error + trả `null` | `GetComponent` thay vì `Add` |
+| 6 | `enumValueIndex` vs `intValue`; `intValue` cho field `long` | Tràn số `lastActiveUtcTicks`; enum lệch nếu có giá trị âm | Dùng `intValue` cho enum, `longValue` cho `long` |
+
+### 4d.4. Tài liệu mới
+
+| File | Nội dung |
+|---|---|
+| `10-nhiem-vu-va-scene.md` | 735 dòng: hệ nhiệm vụ + scene builder, đủ chuỗi 5 bước |
+| `05-tham-chieu-code.md` §4.12–4.13 | API nhiệm vụ + giải thích 6 lỗi |
+| `README.md` | Bắt đầu nhanh 8 bước (thêm bước 5c và 6) |
+
+Đọc chi tiết: **[`10-nhiem-vu-va-scene.md`](10-nhiem-vu-va-scene.md)**.
+
+---
+
 ## 5. Việc còn lại (theo thứ tự)
 
 1. Mở Unity 6 LTS, chép `tutien/unity-project/Assets/_Project`, cài 4 package (Ch.2).
-2. Chạy menu **Tu Tiên ▸ 1 → 5 → 2** (import → seed → validate).
-3. Làm **Giai đoạn 1 → 8** trong `04-lo-trinh-8-giai-doan.md`; dừng ở mỗi checklist.
+2. Chạy menu **Tu Tiên ▸ 1 → 5 → 5c → 2** (import → seed → seed nhiệm vụ → validate).
+3. Chạy **Tu Tiên ▸ 6** để có scene chơi được, bấm Play kiểm tra; **hoặc** làm
+   **Giai đoạn 1 → 8** trong `04-lo-trinh-8-giai-doan.md` nếu muốn dựng tay.
 4. Khi có lỗi biên dịch: so tên file/thành viên với `05-tham-chieu-code.md` (bảng API từng script).
 5. Build theo `07-build-va-publish.md`, đo theo `06-toi-uu-android.md`.

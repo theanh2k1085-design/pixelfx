@@ -50,6 +50,7 @@ namespace TuTien
         private int _stageInRealm;
         private RealmSO.SubStage _currentSub;
         private TribulationStateMachine _tribulation;
+        private float _meditationSeconds;   // bộ đếm để báo nhiệm vụ theo từng giây
 
         // ----- Public -----
         public int GlobalStage => globalStage;
@@ -126,6 +127,23 @@ namespace TuTien
             // ----- 3. Hồi máu khi thiền -----
             if (isMeditating && stats != null && !stats.IsDead)
                 stats.Heal(stats.GetStat(StatType.MaxHealth) * meditationHealPerSecond * dt);
+
+            // ----- 3b. Báo giây tĩnh tọa cho hệ nhiệm vụ (mục tiêu "thiền N giây") -----
+            // Cộng theo TỪNG GIÂY thay vì mỗi frame: tránh gọi event 60 lần/giây và tránh
+            // sai số khi game bị hạ FPS ở chế độ tiết kiệm pin.
+            if (isMeditating)
+            {
+                _meditationSeconds += dt;
+                while (_meditationSeconds >= 1f)
+                {
+                    _meditationSeconds -= 1f;
+                    if (QuestManager.Instance != null) QuestManager.Instance.ReportMeditationSecond();
+                }
+            }
+            else
+            {
+                _meditationSeconds = 0f;
+            }
 
             // ----- 4. UI: phát sự kiện có tiết chế -----
             _uiTimer += dt;

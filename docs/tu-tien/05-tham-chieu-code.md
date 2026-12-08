@@ -1,16 +1,16 @@
 # CHƯƠNG 4 — THAM CHIẾU CODE (bộ source thật trong repo)
 
-> **Vị trí source:** `tutien/unity-project/Assets/_Project/Scripts/` (45 file C# + 1 shader, namespace `TuTien`)
-> và `tutien/unity-project/Assets/_Project/Editor/` (2 file, namespace `TuTien.EditorTools`).
+> **Vị trí source:** `tutien/unity-project/Assets/_Project/Scripts/` (**49 file C#** + 1 shader, namespace `TuTien`)
+> và `tutien/unity-project/Assets/_Project/Editor/` (**5 file**, namespace `TuTien.EditorTools`).
 >
 > File này là **bản đồ API** + giải thích các quyết định thiết kế trong code. Để đọc code đầy đủ,
 > mở trực tiếp file — không có đoạn `...` nào trong repo.
 
 ```
-Scripts/                              45 file + 1 shader
-├─ Core/ (7)        GameEnums · GameEvents · EventBus · ElementRules · GameBalance
-│                   GameManager · DebugConsole
-├─ Data/ (5)        RealmSO · SpiritRootSO · ItemSO · ManualSO · RecipeSO
+Scripts/                              49 file + 1 shader
+├─ Core/ (8)        GameEnums · GameEvents · EventBus · ElementRules · GameBalance
+│                   GameManager · DebugConsole · QuestManager
+├─ Data/ (6)        RealmSO · SpiritRootSO · ItemSO · ManualSO · RecipeSO · QuestSO
 ├─ Cultivation/ (3) CultivationBalance · CultivationManager · TribulationStateMachine
 ├─ Combat/ (5)      CharacterStats · FlyingSwordController · EnemyAI · LootDropper · AutoBattleController
 ├─ Player/ (2)      PlayerController · PlayerStatusEffects
@@ -18,19 +18,21 @@ Scripts/                              45 file + 1 shader
 ├─ Inventory/ (1)   InventorySystem
 ├─ Alchemy/ (1)     AlchemySystem
 ├─ Economy/ (1)     ShopSystem
-├─ UI/ (11)         HudController · SafeAreaHandler · FloatingTextPool · OfflineReportPanel
+├─ UI/ (13)         HudController · SafeAreaHandler · FloatingTextPool · OfflineReportPanel
 │                   TribulationHud · InventoryPanelUI · AlchemyPanelUI · SettingsPanelUI
-│                   ToastUI · ScreenFader · ShopPanelUI
+│                   ToastUI · ScreenFader · ShopPanelUI · QuestPanelUI · SimpleButtonTint
 ├─ Effects/ (4)     ObjectPooler · UnityFxLoader · FxSpawner · CameraShaker
 ├─ World/ (2)       HerbPickup · ScenePortal
 ├─ Save/ (1)        SaveManager
 └─ (root) (1)       GameBootstrap
 
-Editor/ (3)          RealmTableImporter · TuTienValidators · ContentSeeder
+Editor/ (5)          RealmTableImporter · TuTienValidators · ContentSeeder
+                     PlayableSceneBuilder · QuestSeeder
 ```
 
-Đếm trên đĩa: **45 file `.cs`** (11 UI, 2 World, cộng `GameBootstrap.cs` ở gốc `Scripts/`,
-và shader `HitFlash2D.shader` trong `Effects/`). Editor có 3 file (thêm `ContentSeeder`).
+Đếm trên đĩa: **49 file `.cs`** (13 UI, 2 World, cộng `GameBootstrap.cs` ở gốc `Scripts/`,
+và shader `HitFlash2D.shader` trong `Effects/`). Editor có **5 file** — hai file mới là
+`PlayableSceneBuilder` (sinh scene chơi được bằng 1 cú bấm) và `QuestSeeder` (7 nhiệm vụ tân thủ).
 
 ---
 
@@ -484,7 +486,9 @@ kiện để test từng hệ thống riêng và để thêm màn hình mới m�
 | `ToastUI` | ✅ có sẵn | nghe `EventBus.Toast` |
 | `HitStop.cs` | Thấp | `Time.timeScale` 0.05 trong 60ms (nhớ `unscaledDeltaTime` trong UI) |
 | `GameBootstrap.cs` | ✅ có sẵn | Dựng scene tự động cho prototype — dùng khi muốn "chạy được ngay" mà chưa dựng tay |
-| `QuestSO` + nhiệm vụ tông môn | Trung | danh sách điều kiện + thưởng |
+| `QuestSO` + `QuestManager` | ✅ có sẵn | 7 loại mục tiêu, chuỗi nhiệm vụ qua `nextQuest`, lưu tiến độ theo `questId` |
+| `QuestPanelUI` | ✅ có sẵn | panel danh sách + tracker HUD 3 dòng |
+| Nhiệm vụ tông môn (điều kiện phức tạp) | Trung | mở rộng `QuestObjectiveType` — xem §4.12 |
 | `BossPhaseAI` | Trung | kế thừa `EnemyAI` hoặc state machine riêng |
 | `MinimapRenderer` | Thấp | camera phụ render layer map |
 | `DebugConsole.cs` | ✅ có sẵn | chỉ tồn tại ở Development Build (`#if DEVELOPMENT_BUILD`) |
@@ -502,5 +506,155 @@ Tất cả đều là **UI/logic thuần**, không cần kiến trúc mới — 
 5. **`[SerializeField] private`** thay cho `public` field — Inspector vẫn thấy, code ngoài không sửa bừa.
 6. **Comment tiếng Việt** cho mọi quyết định phi hiển nhiên; tên biến/hàm tiếng Anh.
 7. **Một class một file**, tên file = tên class (trừ class phụ nhỏ như `PooledObject`).
+
+---
+
+## 4.12. Hệ nhiệm vụ (mới) — `QuestSO` · `QuestManager` · `QuestPanelUI`
+
+### 4.12.1. Vì sao thêm hệ nhiệm vụ
+
+Bản 45-file đầu tiên có đủ 8 giai đoạn kỹ thuật nhưng **thiếu lớp dẫn dắt**: người chơi mới
+vào game đứng giữa động phủ, có joystick, có 6 nút… và không biết bấm gì trước. Hệ nhiệm vụ
+là thứ biến "bộ công cụ" thành "game". Nó cũng là **khung mở rộng** cho nội dung về sau
+(nhiệm vụ tông môn, sự kiện, điểm danh) mà không phải sửa lại kiến trúc.
+
+### 4.12.2. Kiến trúc dữ liệu
+
+```
+QuestSO (ScriptableObject)          ← 1 asset = 1 nhiệm vụ; nối chuỗi bằng nextQuest
+├─ questId, displayName, description, icon
+├─ category (Tân Thủ / Chính Tuyến / Phụ / Ngày / Sự Kiện)
+├─ requiredGlobalStage, prerequisite, nextQuest
+├─ objectives[]  : QuestObjective { type, targetId, requiredCount, requiredGlobalStage }
+└─ reward        : QuestReward { spiritStones, cultivationExp, itemIds[], itemCounts[], itemQuality }
+
+QuestManager (MonoBehaviour, singleton)
+├─ _byId      : Dictionary<string, QuestSO>      → tra O(1)
+├─ _progress  : Dictionary<string, int[]>        → tiến độ theo questId
+├─ _active    : List<string>                     → đang theo (tối đa 6)
+└─ _completed : List<string>                     → đã xong
+
+QuestSaveState (Serializable)  → nằm trong SaveData.quests
+```
+
+### 4.12.3. Bảy loại mục tiêu và nguồn event
+
+| `QuestObjectiveType` | Event / nguồn | Ghi chú |
+|---|---|---|
+| `KillEnemy` | `EventBus.EnemyKilled` | lọc theo `enemyId` nếu `targetId` khác rỗng |
+| `CollectItem` | `EventBus.ItemAdded` | cộng dồn số lượng thực nhận |
+| `ReachStage` | `EventBus.StageChanged` | **không cộng dồn** — nhảy thẳng khi đạt bậc |
+| `BrewPill` | `EventBus.AlchemyCompleted` (chỉ khi `Success`) | lọc theo `OutputItemId` |
+| `MeditateSeconds` | `CultivationManager` gọi `ReportMeditationSecond()` **mỗi giây** | không phải mỗi frame |
+| `Breakthrough` | `EventBus.BreakthroughResolved` (chỉ khi `Success`) | |
+| `UseItem` | `EventBus.ItemRemoved` | dự phòng, chưa dùng trong seed |
+
+### 4.12.4. Ba quyết định kỹ thuật quan trọng
+
+**(1) Lưu tiến độ theo `(questId, objectiveIndex)`, không theo thứ tự mảng.**
+Nếu lưu "mục tiêu thứ 0 của nhiệm vụ thứ 2" thì việc chèn thêm một mục tiêu vào giữa asset
+sẽ làm toàn bộ save cũ lệch. Dùng `ObjectiveProgress { questId, objectiveIndex, current }`
+nên chèn/xoá mục tiêu vẫn an toàn.
+
+**(2) `EvaluateInstantObjectives()` — đánh giá lại khi nhận nhiệm vụ.**
+Mục tiêu kiểu "đạt bậc 5" mà người chơi đã ở bậc 7 thì phải hoàn thành **ngay**, không chờ
+event `StageChanged` tiếp theo (có thể không bao giờ xảy ra). Tương tự với "sở hữu 3 linh thảo"
+khi túi đã có sẵn.
+
+**(3) Tách HOST (luôn active) khỏi CONTENT (ẩn/hiện) trong UI.**
+`OnEnable` chỉ chạy khi GameObject active. Nếu cả panel bị `SetActive(false)` từ đầu thì
+`QuestPanelUI` **không bao giờ** đăng ký `EventBus` ⇒ tracker HUD im lặng vĩnh viễn.
+Cách đúng: script + host luôn active, chỉ object con `Content` bị ẩn. Áp dụng giống nhau cho
+`OfflineReportPanel` và `TribulationHud`.
+
+### 4.12.5. API công khai
+
+| Thành viên | Dùng cho |
+|---|---|
+| `QuestManager.Instance` | truy cập singleton |
+| `AcceptQuest(QuestSO, bool silent)` | nhận nhiệm vụ |
+| `AbandonQuest(string questId)` | bỏ theo dõi (giữ tiến độ) |
+| `IsActive / IsCompleted / IsUnlocked` | truy vấn trạng thái |
+| `GetProgress(questId, index)` | tiến độ 1 mục tiêu |
+| `GetCompletion01(QuestSO)` | % tổng (0..1) cho thanh tiến độ |
+| `Capture() / Restore(QuestSaveState)` | SaveManager gọi |
+| `ReportMeditationSecond()` | `CultivationManager` gọi mỗi giây khi thiền |
+| `DebugDumpState()` | ContextMenu, in trạng thái ra Console |
+
+### 4.12.6. Event mới trong `EventBus`
+
+```csharp
+public static event Action<string> QuestAccepted;             // questId
+public static event Action<string, float> QuestProgressChanged; // (questId, 0..1)
+public static event Action<string> QuestCompleted;            // questId
+public static event Action QuestListChanged;                  // nhận/bỏ/xong → UI dựng lại
+```
+
+Cả 4 đều được `ResetAll()` gỡ subscriber (chống double-subscribe khi tắt Domain Reload).
+
+---
+
+## 4.13. `PlayableSceneBuilder` — sinh scene chơi được bằng 1 cú bấm
+
+### 4.13.1. Vấn đề
+
+Repo **không thể** chứa file `.unity`: scene lưu GUID của mọi asset, mà GUID sinh theo từng
+máy. Kéo `.unity` từ repo về máy khác sẽ ra scene đầy reference "Missing". Dựng tay thì
+~120 GameObject (5 Canvas + 8 panel + Player + 4 quái + cổng + 6 linh thảo + FX) mất 4–8 giờ.
+
+### 4.13.2. Giải pháp
+
+`Editor/PlayableSceneBuilder.cs` (~1.900 dòng) dựng **đúng cấu trúc** bằng API Editor và gán
+toàn bộ reference qua `SerializedObject`, nên chạy xong là **bấm Play được ngay**.
+
+**Menu:** `Tu Tiên ▸ 6. Tạo Scene Chơi Được (Demo)`
+
+**Điều kiện:** đã chạy menu `1` (Import) → `5` (Seed) → `5c` (Seed nhiệm vụ).
+
+**Sinh ra:** `Assets/_Project/Scenes/Demo_Cave.unity` + tự thêm vào Scenes In Build.
+
+### 4.13.3. Sáu lỗi "âm thầm" mà builder phải xử lý
+
+Đây là phần đáng đọc nhất — mỗi mục là một lỗi mà nếu dựng tay bạn sẽ gặp và rất khó tìm:
+
+| # | Lỗi | Hậu quả nếu bỏ qua | Cách xử lý trong builder |
+|---|---|---|---|
+| 1 | Sprite tạo bằng `new Texture2D()` là object **runtime**, không có GUID | Lưu scene xong mở lại: toàn bộ hình biến mất / ô hồng | Ghi PNG vào `Art/Generated`, `ImportAsset` với Point/PPU 16/Uncompressed, rồi `LoadAssetAtPath` |
+| 2 | `LayerMask.NameToLayer("Enemy")` trả **−1** khi layer chưa khai báo | Gán `layer = -1` ném lỗi; `OverlapCircle` không tìm thấy gì ⇒ kiếm bay/nút tương tác "chết" | `EnsureLayers()` ghi layer còn thiếu vào `ProjectSettings/TagManager.asset` |
+| 3 | `Image.type = Filled` **không hoạt động khi `sprite == null`** | Thanh máu / tu vi / lò đan đầy 100% vĩnh viễn | Gán `UiSprite` (PNG 8×8 trắng) cho mọi Image Filled |
+| 4 | Tắt cả panel ⇒ `OnEnable` không chạy | `OfflineReportPanel`, `TribulationHud`, `QuestPanelUI` không nhận event | Host luôn active, chỉ object con `Content` bị ẩn |
+| 5 | `AddComponent<CanvasGroup>()` lần 2 trên cùng object | Unity log error + component trả về `null` | Lấy `GetComponent<CanvasGroup>()` (đã thêm trong `MakePanelRoot`) |
+| 6 | `SetField` vào field `long` bằng `intValue` | Tràn số (`cultivationReward`, `lastActiveUtcTicks`) | Kiểm tra `prop.type == "long"` → dùng `longValue` |
+
+### 4.13.4. Vì sao gán reference bằng `SerializedObject` chứ không reflection
+
+```csharp
+var so = new SerializedObject(target);
+SerializedProperty prop = so.FindProperty("fieldName");   // tìm theo TÊN
+prop.objectReferenceValue = value;
+so.ApplyModifiedPropertiesWithoutUndo();
+```
+
+- Ghi đúng vào **serialized data** ⇒ scene/prefab dirty đúng cách, lưu được.
+- Không cần `BindingFlags.NonPublic`, không phá đóng gói.
+- Nếu ai đó đổi tên field, `FindProperty` trả `null` và builder **in cảnh báo rõ ràng**
+  thay vì im lặng bỏ qua — đây là lý do chính khiến lỗi tool sinh scene khó debug.
+
+### 4.13.5. `QuestSeeder` — 7 nhiệm vụ tân thủ
+
+**Menu:** `Tu Tiên ▸ 5c. Seed Nhiệm Vụ Tân Thủ` (xoá: `5d`)
+
+| # | Nhiệm vụ | Mục tiêu | Thưởng |
+|---|---|---|---|
+| 1 | Khai mở linh căn | đạt bậc 2 | 200 tu vi |
+| 2 | Hái linh thảo | 3 × `herb_linh_thao` | 2 Tụ Khí Đan |
+| 3 | Luyện đan đầu tay | luyện 1 đan thành công | 150 linh thạch + 100 tu vi |
+| 4 | Trừ yêu bảo vệ động phủ | diệt 3 × `yeu_thu_lang` | 500 tu vi + 100 linh thạch |
+| 5 | Tĩnh tọa ngộ đạo | thiền 30 giây | 300 tu vi |
+| 6 | Lần đột phá đầu tiên | đột phá 1 lần | 2 Hồi Huyết Đan |
+| 7 | Bậc 5 — mở bí cảnh | đạt bậc 5 | 1000 linh thạch + 800 tu vi |
+
+Chuỗi nối bằng `nextQuest`/`prerequisite`; asset lưu ở `Resources/Data/Quests` và gán vào
+`GameBalance.quests` để `QuestManager` tự tìm.
 
 Tiếp: **`06-toi-uu-android.md`**.

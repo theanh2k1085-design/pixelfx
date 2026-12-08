@@ -8,6 +8,26 @@
 
 ---
 
+## Lối tắt: muốn chơi được trong 5 phút?
+
+Nếu bạn chưa muốn dựng tay 8 giai đoạn, có **một lối tắt** đã có sẵn trong repo:
+
+```
+Tu Tiên ▸ 1. Import Realm Table (CSV)      → 10 RealmSO + GameBalance
+Tu Tiên ▸ 5. Seed Content Mẫu              → 8 ItemSO + 3 ManualSO + 3 RecipeSO
+Tu Tiên ▸ 5c. Seed Nhiệm Vụ Tân Thủ        → 7 QuestSO nối chuỗi
+Tu Tiên ▸ 2. Validate Data                 → kiểm tra dữ liệu
+Tu Tiên ▸ 6. Tạo Scene Chơi Được (Demo)    → sinh scene ~120 GameObject
+```
+
+Rồi bấm **Play**. Chi tiết: [`10-nhiem-vu-va-scene.md`](10-nhiem-vu-va-scene.md).
+
+**Lối tắt KHÔNG thay thế 8 giai đoạn** — nó cho bạn thấy kết quả cuối trước, sau đó quay lại
+dựng tay từng giai đoạn để hiểu và thay art thật. Scene sinh ra có cùng cấu trúc với hướng dẫn
+bên dưới nên dùng được như "đáp án" để đối chiếu.
+
+---
+
 ## Mục lục giai đoạn
 
 | # | Giai đoạn | Thời lượng gợi ý | Kết quả chạy được |
@@ -192,7 +212,9 @@ có combat (giai đoạn 5).
    3 RecipeSO và vật phẩm tân thủ. Nếu chưa chạy bước này, các panel Túi/Luyện Đan/Shop
    sẽ trống trơn dù code đúng.
 2. Tạo `EventBus` (đã có trong code) — UI không reference trực tiếp logic.
-3. Tạo các SO khuôn mẫu: `SpiritRootSO`, `ItemSO`, `ManualSO`, `RecipeSO`.
+3. Tạo các SO khuôn mẫu: `SpiritRootSO`, `ItemSO`, `ManualSO`, `RecipeSO`, `QuestSO`.
+4. (1 cú bấm) Menu **Tu Tiên ▸ 5c. Seed Nhiệm Vụ Tân Thủ** — 7 `QuestSO` nối chuỗi,
+   gán vào `GameBalance.quests`. Nếu chưa làm, tracker HUD sẽ trống ở giai đoạn 7.
 
 ## [B] Editor — từng bước
 
@@ -837,10 +859,43 @@ Canvas (Overlay · 720×1280 · Match 0.5)
     ├── CultivationBar (Image BG + Image Fill — Gradient vàng→tím)
     │   └── RateText (TMP nhỏ dưới: "+6.1 tu vi/giây (Tĩnh tọa)")
     ├── Btn_Breakthrough (Image + TMP "ĐỘT PHÁ", CanvasGroup để mờ khi chưa đủ)
-    └── BottomNav (4 nút: Tu Luyện · Túi Đồ · Luyện Đan · Pháp Bảo)
+    ├── Txt_QuestTracker  (TMP canh phải-trên, 3 dòng — xem Giai đoạn 7b)
+    ├── Joystick          (VirtualJoystick, nửa trái dưới)
+    └── BottomNav (5 nút: Túi Đồ · Luyện Đan · Nhiệm Vụ · Cửa Hàng · Cài Đặt)
 ```
 
 Gắn `HudController`, kéo đủ 12 field (xem script — có field cho từng thanh).
+
+> **Lưu ý bố cục:** 4 nút chức năng xếp **một hàng ngang** ở đáy phải (mỗi nút 112 px + 8 px
+> khoảng cách trên canvas 1080 rộng), nút thứ 5 (Cài Đặt) đặt hàng trên. Nếu dồn cả 5 nút vào
+> một hàng sẽ tràn ra ngoài safe area trên máy 18:9.
+
+### B1b. Tracker nhiệm vụ (Giai đoạn 7b — 30 phút)
+
+Panel nhiệm vụ đầy đủ nằm ở file riêng, nhưng **tracker** là thứ quan trọng hơn: nó luôn
+hiện trên HUD nên người chơi không bao giờ "quên mất đang làm gì".
+
+```
+SafeArea
+└── Txt_QuestTracker (TMP, anchor phải-trên, 520×160, canh TopRight, màu #60B28A)
+```
+
+Gắn `QuestPanelUI` lên **một object luôn active** (ví dụ `Canvas_HUD/SafeArea`), gán:
+
+| Field | Giá trị |
+|---|---|
+| `Panel Root` | `Canvas_Quest/Panel_Quest/Content` (hoặc để trống nếu chưa có panel) |
+| `Tracker Text` | `Txt_QuestTracker` |
+| `Tracker Max Lines` | 3 |
+
+Kết quả hiển thị:
+
+```
+▸ Khai mở linh căn  0%
+▸ Hái linh thảo  33%
+```
+
+Chi tiết đầy đủ: [`10-nhiem-vu-va-scene.md`](10-nhiem-vu-va-scene.md) §10.1.5.
 
 ### B2. Thanh máu "thẻ ngọc" — 9-slice chuẩn pixel
 

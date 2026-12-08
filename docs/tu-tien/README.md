@@ -12,7 +12,7 @@
 |---|---|
 | **Mới hoàn toàn**, muốn làm theo từng bước | `01-thiet-ke-gameplay.md` → `04-lo-trinh-8-giai-doan.md` → `06-toi-uu-android.md` |
 | **Muốn con số cân bằng ngay** | `03-so-lieu.md` (bảng 42 bậc, công thức, mô phỏng lôi kiếp) |
-| **Developer, muốn code** | `code/` (45 file C# + shader) → `09-tom-tat-thay-doi.md` (đọc 5 phút) → `04-lo-trinh-8-giai-doan.md` (gắn trong Editor) |
+| **Developer, muốn code** | `code/` (49 file C# + shader) → `09-tom-tat-thay-doi.md` (đọc 5 phút) → `04-lo-trinh-8-giai-doan.md` (gắn trong Editor) |
 | **Artist / TA** | `02-quy-chuan-pixel-art.md` (PPU, import settings, Pixel Perfect Camera, xuất sprite từ pixelfx) |
 | **Sắp publish** | `06-toi-uu-android.md` → `07-build-va-publish.md` |
 | **Quản lý thời gian** | `08-ke-hoach-30-ngay.md` |
@@ -23,7 +23,7 @@
 
 Bản này được viết như một **Technical Design Document có sản phẩm bàn giao thực**:
 
-- **Code C# nằm trong repo, không nằm trong khung chat.** 45 file C# + 1 shader, ~8.900 dòng, có comment tiếng Việt,
+- **Code C# nằm trong repo, không nằm trong khung chat.** 49 file C# + 1 shader, ~10.100 dòng, có comment tiếng Việt,
   namespace `TuTien`, tổ chức theo thư mục giống hệt một project Unity thật:
   `tutien/unity-project/Assets/_Project/Scripts/…`
 - **Số liệu không phải "ước chừng"**: toàn bộ 42 bậc cảnh giới được **sinh bằng script**
@@ -50,11 +50,13 @@ docs/tu-tien/
 │                               nâng cấp pháp bảo + thuật toán offline
 ├─ 04-lo-trinh-8-giai-doan.md   Chương 3+4: 8 giai đoạn thực chiến, từng bước gắn trong Editor,
 │                               giải thích code (ánh xạ 1-1 với file trong code/)
-├─ 05-tham-chieu-code.md        Chương 4: API của 6 script cốt lõi + API từng script còn lại
+├─ 05-tham-chieu-code.md        Chương 4: API 6 script cốt lõi + API từng script + hệ nhiệm vụ (§4.12)
+│                               + PlayableSceneBuilder & 6 lỗi "âm thầm" khi dựng scene (§4.13)
 ├─ 06-toi-uu-android.md         Chương 5.1: atlas, zero-GC, FPS, pin, nhiệt
 ├─ 07-build-va-publish.md       Chương 5.2: Player Settings, IL2CPP/ARM64, keystore, APK/AAB, Play
 ├─ 08-ke-hoach-30-ngay.md       Chương 6: lịch 30 ngày chia theo ngày
-├─ 09-tom-tat-thay-doi.md       Nhật ký đợt cuối: lỗi đã sửa, file mới, việc còn lại
+├─ 09-tom-tat-thay-doi.md       Nhật ký: lỗi đã sửa, file mới, việc còn lại (2 đợt)
+├─ 10-nhiem-vu-va-scene.md      Hệ nhiệm vụ + sinh scene 1 cú bấm: thiết kế → code → thao tác
 ├─ du-lieu/                     CSV + Markdown sinh tự động (nguồn dữ liệu chuẩn)
 │   ├─ bang-canh-gioi.csv       ← file Unity import
 │   ├─ bang-canh-gioi.md        bảng 42 bậc để đọc
@@ -67,8 +69,8 @@ Và trong repo:
 ```
 tutien/
 ├─ unity-project/Assets/_Project/
-│  ├─ Scripts/                  ← Source C# thật (45 file + 1 shader)
-│  ├─ Editor/                   ← Import CSV → ScriptableObject, validator
+│  ├─ Scripts/                  ← Source C# thật (49 file + 1 shader)
+│  ├─ Editor/                   ← Import CSV · validator · Seed · **sinh scene 1 cú bấm**
 │  ├─ Resources/Atlas/          ← 11 sprite sheet pixelfx + JSON (5,2 MB)
 │  └─ Resources/Data/           ← bang-canh-gioi.csv
 └─ tools/
@@ -97,8 +99,8 @@ tutien/
 | Hạng mục | Trạng thái |
 |---|---|
 | Thiết kế gameplay, số liệu cân bằng, mô phỏng | ✅ Hoàn chỉnh (có script sinh số) |
-| 45 script C# + 1 shader (core, combat, save, UI, alchemy, input, auto-battle) | ✅ Hoàn chỉnh, sẵn sàng copy vào project |
-| Editor tools (import CSV → 10 RealmSO + GameBalance, validator) | ✅ Hoàn chỉnh |
+| 49 script C# + 1 shader (core, combat, save, UI, alchemy, input, auto-battle, **nhiệm vụ**) | ✅ Hoàn chỉnh, sẵn sàng copy vào project |
+| Editor tools (import CSV → 10 RealmSO + GameBalance, validator, seeder, **PlayableSceneBuilder**) | ✅ Hoàn chỉnh |
 | 11 sprite sheet hiệu ứng pixelfx + loader | ✅ Có file thật trong `Resources/Atlas` (5,2 MB) |
 | Hướng dẫn gắn component trong Unity Editor | ✅ Từng bước cho 8 giai đoạn |
 | Tối ưu Android, build, keystore, publish | ✅ Checklist có số liệu |
@@ -123,8 +125,11 @@ Sau đó trong Unity:
 2. Cài package: *2D Pixel Perfect, 2D Tilemap Extras, Input System, TextMeshPro*.
 3. Menu **Tu Tiên ▸ 1. Import Realm Table (CSV)** → có ngay 10 `RealmSO` + `GameBalance.asset`.
 4. Menu **Tu Tiên ▸ 5. Seed Content Mẫu** → 8 `ItemSO` + 3 `ManualSO` + 3 `RecipeSO` + đồ tân thủ.
-5. Menu **Tu Tiên ▸ 2. Validate Data** → Console phải báo `OK — dữ liệu hợp lệ. 10 cảnh giới, 42 bậc`.
-6. Làm theo **Giai đoạn 1** trong `04-lo-trinh-8-giai-doan.md`.
+5. Menu **Tu Tiên ▸ 5c. Seed Nhiệm Vụ Tân Thủ** → 7 `QuestSO` nối chuỗi + gán vào `GameBalance.quests`.
+6. Menu **Tu Tiên ▸ 2. Validate Data** → Console phải báo `OK — dữ liệu hợp lệ. 10 cảnh giới, 42 bậc`.
+7. **Menu `Tu Tiên ▸ 6. Tạo Scene Chơi Được (Demo)`** → sinh `Scenes/Demo_Cave.unity` với đủ
+   Player, quái, linh thảo, cổng, 5 Canvas, 8 panel, 4 FX system. **Bấm Play là chơi được.**
+8. Muốn dựng tay từng bước thì theo **Giai đoạn 1** trong `04-lo-trinh-8-giai-doan.md`.
 
 ---
 
@@ -141,6 +146,7 @@ Sau đó trong Unity:
 | Tĩnh tọa | `Meditate` | Ngồi thiền tăng tốc hấp thụ |
 | Pháp bảo | `Treasure` / `ItemSO` | Trang bị, phi kiếm, ấn, lò |
 | Đạo Thương | `DaoThuong` | Debuff sau khi độ kiếp thất bại |
+| Nhiệm vụ | `QuestSO` / `QuestManager` | Chuỗi mục tiêu + thưởng, 7 loại mục tiêu |
 
 ---
 
