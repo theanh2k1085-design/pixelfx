@@ -24,7 +24,7 @@ JSON nội dung (`content/*.json`, `assets/vfx/*.json`) nằm trong `include_fil
 
 ## Chạy thử trên máy tính
 
-1. Mở Godot → *Import* → chọn `game/project.godot` → **Play (F5)** — cảnh `main.tscn` đã gán sẵn, chơi ngay.
+1. Mở Godot → *Import* → chọn `game/project.godot` → **Play (F5)** — màn hình tiêu đề hiện ra, bấm **Chơi mới** hoặc **Tiếp tục** (nếu có save) để vào game.
 2. Điều khiển:
    | Cử chỉ / phím | Tác dụng |
    |---|---|
@@ -43,7 +43,7 @@ JSON nội dung (`content/*.json`, `assets/vfx/*.json`) nằm trong `include_fil
    | E / chạm lò 🔥 | Luyện đan trước nhà (mini-game canh lửa — xem `content/recipes.json`) |
    | R / chạm người nón lá 🛒 | Tiệm buôn trong nhà: mua theo giá items.json, bán ½ giá |
    | ⚙ (thanh trên) | Cài đặt: âm lượng · chất lượng · tốc độ ngày · xoá save |
-   | — | Thanh Khí huyết (đỏ) + Tu vi (xanh) góc trái-trên · tracker nhiệm vụ bên dưới |
+   | — | Thanh Khí huyết (đỏ) + Tu vi (xanh) góc trái-trên · **chạm tracker** = nhật ký nhiệm vụ |
    | — | Minimap góc phải: mũi tên hướng đi, yêu thú (đỏ), vật phẩm (xanh), làng (vàng) |
    | — | Nhặt linh thạch/linh thảo quanh làng (tới gần là tự nhặt) · tracker nhiệm vụ góc trái |
    | Nút "VFX ▶" | Phát lần lượt 18 VFX (12 gốc + 6 biến thể ngũ hành) tại nhân vật |
@@ -106,6 +106,8 @@ game/
 │   ├── settings_popup.gd    # cài đặt: âm lượng / chất lượng / tốc độ ngày / xoá save
 │   ├── merchant.gd          # thương nhân nón lá trong nhà (chạm/R mở tiệm)
 │   ├── shop_popup.gd        # tiệm buôn 2 cột: mua theo giá JSON · bán ½ giá
+│   ├── title_menu.gd        # màn hình tiêu đề: Chơi mới / Tiếp tục / Cài đặt / Thoát
+│   ├── quest_journal.gd     # nhật ký nhiệm vụ (chạm tracker để mở)
 │   ├── breakthrough_minigame.gd  # mini-game độ kiếp (tụ linh + né lôi, F7)
 │   ├── chunk.gd             # chunk 32×32 tile vẽ procedural, tất định theo toạ độ
 │   ├── hills_layer.gd       # đồi parallax (chiều sâu giả lập — design/01 §3.3)

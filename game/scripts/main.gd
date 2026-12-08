@@ -51,6 +51,12 @@ func _ready() -> void:
 	_build_ui()
 	World.update_around(player.global_position)
 
+	# màn hình tiêu đề — đóng băng thế giới tới khi bấm Chơi mới / Tiếp tục
+	get_tree().paused = true
+	var menu := TitleMenu.new()
+	menu.start_pressed.connect(func(): get_tree().paused = false)
+	add_child(menu)
+
 func _process(delta: float) -> void:
 	# Time-of-day: màu trời + màu modulate thế giới + năng lượng đèn hero (design/01 §5.3)
 	if sky_rect:

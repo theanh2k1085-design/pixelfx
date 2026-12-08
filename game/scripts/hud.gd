@@ -72,7 +72,7 @@ func _process(delta: float) -> void:
 			_hint_step += 1
 	if _quest_accum >= 1.0 and _quest_label:
 		_quest_accum = 0.0
-		var lines := PackedStringArray(["— NHIỆM VỤ —"])
+		var lines := PackedStringArray(["— NHIỆM VỤ 📒 —"])
 		for q in GameState.active_quests():
 			lines.append("• %s  (%s)" % [str(q.name), str(q.progress)])
 		_quest_label.text = "\n".join(lines)
@@ -233,7 +233,10 @@ func _build_quest_tracker() -> void:
 	_quest_label.position = Vector2(12, 130)
 	_quest_label.add_theme_font_size_override("font_size", 10)
 	_quest_label.add_theme_color_override("font_color", Color(1.0, 0.96, 0.85, 0.92))
-	_quest_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_quest_label.mouse_filter = Control.MOUSE_FILTER_STOP    # chạm = mở nhật ký
+	_quest_label.gui_input.connect(func(e):
+		if (e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed):
+			add_child(QuestJournal.new()))
 	add_child(_quest_label)
 
 func _build_status_bars() -> void:
