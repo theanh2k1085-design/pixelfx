@@ -13,6 +13,11 @@ var _quest_label: Label = null
 var _quest_accum := 0.0
 var _hint_step := 0                 # gợi ý tân thủ (3 toast đầu game)
 var _hint_t := 0.0
+var _hp_bar: ColorRect = null
+var _tuvi_bar: ColorRect = null
+var _hp_label: Label = null
+var _tuvi_label: Label = null
+var _skill_btn: Button = null
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -20,6 +25,7 @@ func _ready() -> void:
 	_build_top_bar()
 	_build_dpad()
 	_build_toast()
+	_build_status_bars()
 	_build_quest_tracker()
 	_build_minimap()
 	GameState.quest_completed.connect(func(q):
@@ -34,6 +40,22 @@ func _process(delta: float) -> void:
 	if _time_label:
 		_time_label.text = "Giờ %s · Mùa thu · %s · %d chunk" % [
 			TimeOfDay.hour_label(), Quality.tier_name(), World.chunk_count()]
+	# thanh Khí huyết / Tu vi + hồi chiêu kỹ năng
+	if _hp_bar and GameState.active:
+		var c := GameState.active
+		var kh := float(c.stats.get("khi_huyet", 100))
+		var khm := maxf(1.0, float(c.stats.get("khi_huyet_max", 100)))
+		_hp_bar.size.x = 150.0 * clampf(kh / khm, 0.0, 1.0)
+		_hp_label.text = "Khí huyết %d/%d" % [int(kh), int(khm)]
+		var r := ContentDB.realm(c.realm_id)
+		var need := maxf(1.0, float(r.get("tu_vi_per_tier", 300)))
+		_tuvi_bar.size.x = 150.0 * clampf(c.tu_vi / need, 0.0, 1.0)
+		_tuvi_label.text = "Tu vi %d/%d · %s" % [int(c.tu_vi), int(need), c.realm_label()]
+	if _skill_btn and player:
+		if player.skill_cd <= 0.05:
+			_skill_btn.text = "⚡"
+		else:
+			_skill_btn.text = str(int(ceil(player.skill_cd)))
 	if _toast_timer > 0.0:
 		_toast_timer -= delta
 		if _toast_timer <= 0.0 and _toast_label:
@@ -181,6 +203,18 @@ func _build_dpad() -> void:
 			player.attack())
 	add_child(atk)
 
+	# nút KIẾM QUANG — phía trên nút chém (phím K), hiện số giây hồi chiêu
+	_skill_btn = _make_button("⚡", Vector2(64, 64))
+	_skill_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_skill_btn.offset_left = -128
+	_skill_btn.offset_top = -164
+	_skill_btn.offset_right = -64
+	_skill_btn.offset_bottom = -100
+	_skill_btn.pressed.connect(func():
+		if player:
+			player.skill())
+	add_child(_skill_btn)
+
 func _build_toast() -> void:
 	_toast_label = Label.new()
 	_toast_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -196,11 +230,46 @@ func _build_toast() -> void:
 
 func _build_quest_tracker() -> void:
 	_quest_label = Label.new()
-	_quest_label.position = Vector2(12, 62)
+	_quest_label.position = Vector2(12, 130)
 	_quest_label.add_theme_font_size_override("font_size", 10)
 	_quest_label.add_theme_color_override("font_color", Color(1.0, 0.96, 0.85, 0.92))
 	_quest_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_quest_label)
+
+func _build_status_bars() -> void:
+	# Khí huyết + Tu vi (design/02 §5) — ColorRect thuần, cập nhật mỗi frame
+	_hp_label = _bar_label("Khí huyết", Vector2(12, 58))
+	_hp_bg(Vector2(12, 72))
+	_hp_bar = _bar_fill(Vector2(12, 72), Color8(206, 72, 62))
+	_tuvi_label = _bar_label("Tu vi", Vector2(12, 88))
+	_hp_bg(Vector2(12, 102))
+	_tuvi_bar = _bar_fill(Vector2(12, 102), Color8(72, 168, 212))
+
+func _bar_label(text: String, pos: Vector2) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.position = pos
+	l.add_theme_font_size_override("font_size", 9)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(l)
+	return l
+
+func _hp_bg(pos: Vector2) -> void:
+	var bg := ColorRect.new()
+	bg.color = Color8(18, 16, 24, 210)
+	bg.position = pos
+	bg.size = Vector2(150, 12)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+
+func _bar_fill(pos: Vector2, color: Color) -> ColorRect:
+	var f := ColorRect.new()
+	f.color = color
+	f.position = pos
+	f.size = Vector2(150, 12)
+	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(f)
+	return f
 
 func _build_minimap() -> void:
 	var mm := Minimap.new()

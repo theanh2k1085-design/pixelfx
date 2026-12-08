@@ -121,6 +121,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			hud.toast("Thời tiết: " + ["trời quang", "mưa", "đom đóm", "mưa + đom đóm"][_weather_mode])
 		KEY_J:
 			player.attack()
+		KEY_K:
+			player.skill()
 		KEY_E:
 			if furnace and player.global_position.distance_to(furnace.position) < AlchemyFurnace.INTERACT_DIST:
 				_open_alchemy()

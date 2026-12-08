@@ -9,6 +9,9 @@ const SPEED := 150.0
 @export var is_female := false
 
 var facing := "down"
+var skill_cd := 0.0                  # hồi chiêu Kiếm Quang (giây)
+const SKILL_CD := 6.0
+const SKILL_RANGE := 210.0
 var _frames := {}
 var _sprite: Sprite2D = null
 var _light: PointLight2D = null
@@ -61,6 +64,7 @@ func _physics_process(_delta: float) -> void:
 			facing = "up" if dir.y < 0.0 else "down"
 
 func _process(delta: float) -> void:
+	skill_cd = maxf(0.0, skill_cd - delta)
 	# idle nhấp nhô 2 frame @2fps
 	_anim_t += delta
 	if _anim_t >= 0.5:
@@ -99,3 +103,22 @@ func attack() -> void:
 		var to: Vector2 = e.global_position - global_position
 		if to.length() < 80.0 and to.normalized().dot(dir) > 0.2:
 			e.take_damage(power)
+
+## Kiếm Quang — kỹ năng diện rộng theo hướng nhìn, hồi chiêu 6s (design/04 §6).
+func skill() -> bool:
+	if skill_cd > 0.0:
+		return false
+	skill_cd = SKILL_CD
+	var dir := facing_dir()
+	Sfx.play("slash", -2.0, 0.12)
+	get_tree().call_group("camera", "shake", 3.0, 0.22)
+	VfxLibrary.play(get_parent(), "sword-slash", global_position + dir * 110.0 + Vector2(0, -18), facing == "left")
+	VfxLibrary.play(get_parent(), "mana-burst", global_position + dir * 150.0 + Vector2(0, -18))
+	var power := 35.0
+	if GameState.active:
+		power += float(GameState.active.stats.get("linh_luc", 0)) * 0.05
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var to: Vector2 = e.global_position - global_position
+		if to.length() < SKILL_RANGE and to.normalized().dot(dir) > 0.55:
+			e.take_damage(power)
+	return true
