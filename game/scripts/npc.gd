@@ -65,6 +65,12 @@ func _bark(text: String) -> void:
 	_bark_show = 2.8
 
 func _process(delta: float) -> void:
+	# hoạt ảnh đổi frame
+	_anim_t += delta
+	if _anim_t >= 0.5:
+		_anim_t = 0.0
+		_frame = 1 - _frame
+		_apply_frame()
 	# hỗ trợ chiến đấu (design/02 §1.3): chém quái tới gần, sát thương nhỏ
 	_atk_t -= delta
 	if _atk_t <= 0.0:
@@ -112,13 +118,6 @@ func _physics_process(_delta: float) -> void:
 			facing = "left" if dir.x < 0.0 else "right"
 		else:
 			facing = "up" if dir.y < 0.0 else "down"
-
-func _process(delta: float) -> void:
-	_anim_t += delta
-	if _anim_t >= 0.5:
-		_anim_t = 0.0
-		_frame = 1 - _frame
-		_apply_frame()
 
 func _apply_frame() -> void:
 	if _frames.is_empty():

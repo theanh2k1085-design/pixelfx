@@ -198,7 +198,7 @@ func _draw() -> void:
 	# nền arena
 	draw_rect(Rect2(180, ARENA_TOP, 280, ARENA_BOT - ARENA_TOP), Color(0.10, 0.12, 0.20, 0.9))
 	for i in 3:
-		var x := LANE_X[i]
+		var x: float = LANE_X[i]
 		# lane
 		draw_rect(Rect2(x - 44, ARENA_TOP, 88, ARENA_BOT - ARENA_TOP), Color(0.16, 0.19, 0.30))
 		draw_line(Vector2(x - 44, ARENA_TOP), Vector2(x - 44, ARENA_BOT), Color(0.25, 0.30, 0.42))
@@ -210,6 +210,6 @@ func _draw() -> void:
 		if _flash_t.has(i) and _flash_t[i] > 0.0:
 			draw_rect(Rect2(x - 44, ARENA_TOP, 88, ARENA_BOT - ARENA_TOP), Color(1, 1, 1, _flash_t[i] * 0.8))
 	# người chơi (marker sáng) ở lane hiện tại
-	var px := LANE_X[_lane]
+	var px: float = LANE_X[_lane]
 	draw_circle(Vector2(px, ARENA_BOT - 26), 14, Color(0.55, 0.85, 1.0, 0.9))
 	draw_circle(Vector2(px, ARENA_BOT - 26), 8, Color(0.9, 0.97, 1.0))

@@ -145,6 +145,7 @@ jobs:
           echo "export rc=$RC"
           if [ $RC -ne 0 ]; then
             echo "::error::export rc=$RC (SDK=$SDK ANDROID_HOME=${ANDROID_HOME:-none})"
+            echo "::error::platforms=$(ls "$SDK/platforms" 2>/dev/null | tr '\n' ' ') build-tools=$(ls "$SDK/build-tools" 2>/dev/null | tr '\n' ' ')"
             grep -B 16 -A 6 "configuration errors" /tmp/export.log | cut -c1-240 | sed 's/^/::error::/'
             grep -E "Parse Error|SCRIPT ERROR|Invalid|not configured|Unable|missing|Keystore|keystore" /tmp/export.log | tail -12 | cut -c1-240 | sed 's/^/::error::/'
           fi
