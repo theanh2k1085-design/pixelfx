@@ -49,7 +49,7 @@ func set_character(female: bool) -> void:
 	# Hoán vai nam/nữ: đổi sheet sprite + màu linh quang (design/02 §1.3).
 	is_female = female
 	facing = "down"
-	_frames = CharacterSprites.get(is_female)
+	_frames = CharacterSprites.pick(is_female)
 	if _light:
 		_light.texture = Gfx.radial_light(256,
 			Color(1.0, 0.92, 0.72) if not is_female else Color(0.72, 0.95, 1.0))

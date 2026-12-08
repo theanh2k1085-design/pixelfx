@@ -8,7 +8,7 @@ const ROWS := {"down": 0, "up": 1, "left": 2, "right": 3}
 
 static var _cache := {}
 
-static func get(female: bool) -> Dictionary:
+static func pick(female: bool) -> Dictionary:
 	# trả { "down": [{"tex","norm"}, {"tex","norm"}], ... }
 	var key := "nu" if female else "nam"
 	if _cache.has(key):

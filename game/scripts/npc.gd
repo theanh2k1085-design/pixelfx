@@ -88,7 +88,7 @@ func _process(delta: float) -> void:
 func set_character(female: bool) -> void:
 	is_female = female
 	facing = "down"
-	_frames = CharacterSprites.get(is_female)
+	_frames = CharacterSprites.pick(is_female)
 	_apply_frame()
 
 func _physics_process(_delta: float) -> void:

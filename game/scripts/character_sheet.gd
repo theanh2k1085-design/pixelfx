@@ -164,27 +164,27 @@ func bind(c: CharacterData) -> void:
 	if c == null:
 		return
 	character = c
-	_set("ban", "ten", "%s · \"%s\"" % [c.display_name, c.dao_hieu])
-	_set("ban", "gioi", "%s · %s" % ["Nam" if c.gender == "nam" else "Nữ", str(c.faction).replace("tan_tu", "Tán tu")])
-	_set("ban", "canh", c.realm_label())
+	_set_field("ban", "ten", "%s · \"%s\"" % [c.display_name, c.dao_hieu])
+	_set_field("ban", "gioi", "%s · %s" % ["Nam" if c.gender == "nam" else "Nữ", str(c.faction).replace("tan_tu", "Tán tu")])
+	_set_field("ban", "canh", c.realm_label())
 	_bar("ban", "tuvi", c.tu_vi_percent())
-	_set("ban", "tho", "%s năm" % c.tho_nguyen_label())
-	_set("ban", "cancơ", c.linh_can_label())
-	_set("ban", "mon", "Vân Kiếm Tông · Nội môn")
+	_set_field("ban", "tho", "%s năm" % c.tho_nguyen_label())
+	_set_field("ban", "cancơ", c.linh_can_label())
+	_set_field("ban", "mon", "Vân Kiếm Tông · Nội môn")
 
 	var lm := float(c.stats.get("linh_luc_max", 100))
 	_bar("tl", "linhluc", float(c.stats.get("linh_luc", 0)) / lm * 100.0)
-	_set("tl", "linhluc", "")   # phần trăm do ProgressBar hiển thị
+	_set_field("tl", "linhluc", "")   # phần trăm do ProgressBar hiển thị
 	var kh := float(c.stats.get("khi_huyet_max", 100))
 	_bar("tl", "khihuyet", float(c.stats.get("khi_huyet", 0)) / kh * 100.0)
-	_set("tl", "congphap", c.technique_label())
-	_set("tl", "congphap_he", c.technique_element_label())
-	_set("tl", "thanthuc", str(c.stats.get("than_thuc", 0)))
-	_set("tl", "thephach", str(c.stats.get("the_phach", 0)))
-	_set("tl", "ngukiem", "%.1f" % float(c.stats.get("toc_do_ngu_kiem", 1.0)))
+	_set_field("tl", "congphap", c.technique_label())
+	_set_field("tl", "congphap_he", c.technique_element_label())
+	_set_field("tl", "thanthuc", str(c.stats.get("than_thuc", 0)))
+	_set_field("tl", "thephach", str(c.stats.get("the_phach", 0)))
+	_set_field("tl", "ngukiem", "%.1f" % float(c.stats.get("toc_do_ngu_kiem", 1.0)))
 
-	_set("tb", "bmt", c.first_phap_bao_label())
-	_set("tb", "dangdung", "Hộ Tâm Kính · Phù Tốc")
+	_set_field("tb", "bmt", c.first_phap_bao_label())
+	_set_field("tb", "dangdung", "Hộ Tâm Kính · Phù Tốc")
 	var dan := 0
 	var thach := 0
 	for e in c.inventory:
@@ -193,12 +193,12 @@ func bind(c: CharacterData) -> void:
 			dan += int(e.count)
 		elif str(row.get("type", "")) == "linh_thach":
 			thach += int(e.count)
-	_set("tb", "tui", "Đan dược ×%d · Linh thạch ×%d" % [dan, thach])
-	_set("tb", "danhvong", "+%d" % int(GameState.flags.get("danh_vong", 320)))
-	_set("tb", "thienac", "Chính đạo")
-	_set("tb", "nhanqua", "Nhẹ")
+	_set_field("tb", "tui", "Đan dược ×%d · Linh thạch ×%d" % [dan, thach])
+	_set_field("tb", "danhvong", "+%d" % int(GameState.flags.get("danh_vong", 320)))
+	_set_field("tb", "thienac", "Chính đạo")
+	_set_field("tb", "nhanqua", "Nhẹ")
 
-func _set(tab: String, key: String, value: String) -> void:
+func _set_field(tab: String, key: String, value: String) -> void:
 	var l = _rows.get(tab + "/" + key)
 	if l and value != "":
 		l.text = value
