@@ -17,6 +17,7 @@ var sheet: CharacterSheet = null
 var sky_rect: ColorRect = null
 var modulate: CanvasModulate = null
 var _world_accum := 0.0
+var _dev_hud: DevHud = null
 
 func _ready() -> void:
 	_setup_input()
@@ -74,13 +75,22 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			TimeOfDay.set_hour(21.0)
 		KEY_F7:
 			_breakthrough_demo()
+		KEY_F8:
+			if _dev_hud == null:
+				_dev_hud = DevHud.new()
+				add_child(_dev_hud)
+				hud.toast("Dev HUD: BẬT")
+			else:
+				_dev_hud.queue_free()
+				_dev_hud = null
+				hud.toast("Dev HUD: TẮT")
 
 func _breakthrough_demo() -> void:
-	# Demo chuỗi đột phá: trận pháp tụ linh → nổ khí → thăng cấp (design/04 §2.2).
+	# Demo chuỗi đột phá: trận pháp tụ linh → nổ khí (đổi màu theo linh căn) → thăng cấp.
 	hud.toast("Đột phá! Trận pháp tụ linh…")
 	VfxLibrary.play(self, "magic-circle-cast", player.global_position + Vector2(0, -16))
 	await get_tree().create_timer(2.6).timeout
-	VfxLibrary.play(self, "mana-burst", player.global_position + Vector2(0, -40))
+	VfxLibrary.play_for(self, "mana-burst", player.global_position + Vector2(0, -40))
 	VfxLibrary.play(self, "level-up", player.global_position + Vector2(0, -90))
 
 # --- Dựng scene ---

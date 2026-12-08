@@ -45,11 +45,26 @@ static func get_sheet(vfx_name: String) -> VfxSheet:
 		_sheets[vfx_name] = s
 	return s
 
-static func play(parent: Node, vfx_name: String, pos: Vector2, flip := false) -> VfxPlayer:
-	var s := get_sheet(vfx_name)
+static func play(parent: Node, vfx_name: String, pos: Vector2, flip := false, element := "") -> VfxPlayer:
+	var name := vfx_name
+	if element != "" and FileAccess.file_exists("%s/%s-%s.json" % [DIR, vfx_name, element]):
+		name = "%s-%s" % [vfx_name, element]
+	var s := get_sheet(name)
 	if s == null:
 		return null
 	return VfxPlayer.spawn(parent, s, pos, flip, bool(ADDITIVE.get(vfx_name, true)))
+
+static func play_for(parent: Node, vfx_name: String, pos: Vector2, flip := false) -> VfxPlayer:
+	# Đổi palette theo linh căn nhân vật (dị hệ trước, rồi hệ chính) — design/01 §8.
+	var candidates := []
+	if GameState.active != null:
+		var lc: Dictionary = GameState.active.linh_can
+		for he in [str(lc.get("di", "")), str(lc.get("chinh", ""))]:
+			if he != "" and FileAccess.file_exists("%s/%s-%s.json" % [DIR, vfx_name, he]):
+				candidates.append(he)
+	if candidates.is_empty():
+		return play(parent, vfx_name, pos, flip)
+	return play(parent, vfx_name, pos, flip, candidates[0])
 
 static func vram_kb() -> int:
 	var total := 0

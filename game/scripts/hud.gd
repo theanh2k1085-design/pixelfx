@@ -94,7 +94,7 @@ func _build_top_bar() -> void:
 		var vfx_name := _next_vfx()
 		if player:
 			VfxLibrary.play(player.get_parent(), vfx_name, player.global_position + Vector2(0, -30))
-			toast("VFX: " + VfxLibrary.display_name(vfx_name)))
+			toast("VFX: " + vfx_name))
 	top.add_child(b_vfx)
 
 var _vfx_idx := -1

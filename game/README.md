@@ -23,8 +23,9 @@ vẽ bằng code — mở lên là chạy, sau đó thay dần bằng art thật
    | TAB | Mở/đóng bản thông tin nhân vật (3 tab) |
    | F5 / F9 | Lưu / Tải `slot1` (JSON ở `user://saves/`) |
    | F1–F4, F6 | Nhảy thời gian: rạng đông → sáng → trưa → chiều tà → đêm |
-   | F7 | Demo chuỗi **đột phá**: trận pháp tụ linh → nổ khí → thăng cấp |
-   | Nút "VFX ▶" | Phát lần lượt 12 VFX (từ repo pixelfx) tại nhân vật |
+   | F7 | Demo chuỗi **đột phá**: trận pháp tụ linh → nổ khí (đổi màu theo linh căn) → thăng cấp |
+   | F8 | Bật/tắt Dev HUD (fps · draw call · node · RAM · VFX VRAM · tier) |
+   | Nút "VFX ▶" | Phát lần lượt 18 VFX (12 gốc + 6 biến thể ngũ hành) tại nhân vật |
    | Nút "Chất lượng" | Xoay tier Thấp → Trung → Cao (30/60 fps) |
 
 ## Export Android (APK/AAB)
@@ -57,14 +58,20 @@ game/
 │   └── characters.json      #   template nam (Lâm Vấn Kiếm) & nữ (Tô Linh Chi)
 ├── assets/
 │   ├── tiles/atlas.png      # tileset 22 ô 32×32 (sinh bởi tools/gen_atlas.py)
-│   └── vfx/                 # 12 sprite sheet PNG+JSON xuất từ repo pixelfx:
-│                            # rune-circle, magic-circle-cast, mana-burst, portal,
-│                            # spirit-flame, lightning-strike, heal-aoe, level-up,
-│                            # gem-spin, fireflies, rain, sword-slash
+│   ├── chars/               # sprite 2 nhân vật 128×256 (4 hướng × idle 2 frame) + normal map:
+│   │                        #   nam.png/nam_n.png · nu.png/nu_n.png (tools/gen_characters.py)
+│   └── vfx/                 # sprite sheet PNG+JSON xuất từ repo pixelfx (tools/export_vfx.sh):
+│                            # 12 effect gốc (rune-circle, magic-circle-cast, mana-burst, portal,
+│                            # spirit-flame, lightning-strike, heal-aoe, level-up, gem-spin,
+│                            # fireflies, rain, sword-slash) + 6 biến thể ngũ hành mana-burst-kim/
+│                            # moc/thuy/hoa/tho/loi — tự đổi theo linh căn nhân vật
 ├── scripts/
 │   ├── main.gd              # dựng scene demo: trời → parallax → chunk → player → camera → HUD
+│   ├── benchmark.gd         # scene stress hiệu năng (kèm benchmark.tscn, design/05 §5)
+│   ├── dev_hud.gd           # overlay fps/draw/RAM (F8)
 │   ├── character_data.gd    # Resource nhân vật (UI chỉ bind, không tự tính)
-│   ├── player.gd            # di chuyển + sprite chibi 2-đầu placeholder (64 px)
+│   ├── character_sprites.gd # bảng frame sprite 4 hướng + normal map (nạp lazy)
+│   ├── player.gd            # Sprite2D + texture_normal + idle 2 frame, di chuyển 4 hướng
 │   ├── chunk.gd             # chunk 32×32 tile vẽ procedural, tất định theo toạ độ
 │   ├── hills_layer.gd       # đồi parallax (chiều sâu giả lập — design/01 §3.3)
 │   ├── free_camera_2d.gd    # camera cảm ứng: pinch zoom, vuốt, double-tap, pixel snap
@@ -95,10 +102,19 @@ game/
 # Tileset: 22 ô pixel art 32×32 -> game/assets/tiles/atlas.png
 python3 game/tools/gen_atlas.py
 
-# VFX: render sprite sheet từ repo pixelfx (chạy ở gốc repo pixelfx)
-node tools/render.mjs arcane/rune-circle --sheet --no-actor --fps 20 --out /tmp/vfxout
-# → copy <name>.png + <name>.json vào game/assets/vfx/
+# Nhân vật: sheet 4 hướng × 2 frame idle + normal map -> game/assets/chars/
+python3 game/tools/gen_characters.py
+
+# VFX: 12 effect + 6 biến thể ngũ hành từ repo pixelfx -> game/assets/vfx/
+bash game/tools/export_vfx.sh
 ```
+
+## Benchmark hiệu năng (design/05)
+
+1. Mở `benchmark.tscn` trong editor → **Play Scene** (Ctrl+Shift+F5).
+2. Đứng yên 10 giây: Dev HUD hiện fps/draw/RAM; console log **gợi ý tier** (Thấp/Trung/Cao).
+3. F1/F2/F3 ép tier ngay tại chỗ để so chất lượng — số liệu cơ sở (baseline) ghi vào bảng tính
+   theo [design/07 §7](../design/07-research-roadmap.md).
 
 ## Kiểm tra dữ liệu trước khi build
 
