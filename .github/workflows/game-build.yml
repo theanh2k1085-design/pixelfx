@@ -60,6 +60,11 @@ jobs:
           if [ -n "$ANDROID_KEYSTORE_B64" ]; then
             echo "$ANDROID_KEYSTORE_B64" | base64 -d > /tmp/release.keystore
             sed -i 's|keystore/release=""|keystore/release="/tmp/release.keystore"|' game/export_presets.cfg
+          else
+            # Godot bắt buộc release keystore/user/password phải đủ cả 3 hoặc không cái nào
+            # (giá trị mẫu "user"/"password" trong preset là cấu hình nửa vời → chặn export)
+            sed -i 's|keystore/release_user=.*|keystore/release_user=""|; s|keystore/release_password=.*|keystore/release_password=""|' game/export_presets.cfg
+            echo "No release secret — cleared partial release keystore fields."
           fi
 
       - name: Ensure Android export templates (tìm trong image hoặc tự tải)
