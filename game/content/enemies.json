@@ -30,6 +30,20 @@
       "size": 1.6
     },
     {
+      "id": "hac_lang",
+      "name": "Hắc Phong Lang",
+      "hp": 85,
+      "speed": 135,
+      "touch_damage": 12,
+      "aggro_range": 300,
+      "attack_range": 38,
+      "loot_table": "hac_lang_mo",
+      "tu_vi_on_kill": 60,
+      "body": [72, 74, 92],
+      "belly": [122, 124, 144],
+      "size": 1.1
+    },
+    {
       "id": "linh_tho",
       "name": "Linh Thỏ",
       "hp": 25,

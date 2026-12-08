@@ -12,6 +12,16 @@
       ]
     },
     {
+      "id": "hac_lang_mo",
+      "rolls": [1, 2],
+      "entries": [
+        { "item": "linh_thach_ha", "weight": 55, "count": [4, 9] },
+        { "item": "thao_linh_chi", "weight": 25, "count": [1, 2] },
+        { "item": "phu_toc", "weight": 12, "count": [1, 1] },
+        { "item": "xa_dan", "weight": 8, "count": [1, 1] }
+      ]
+    },
+    {
       "id": "xa_vuong_kho_bau",
       "rolls": [2, 3],
       "entries": [

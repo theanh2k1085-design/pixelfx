@@ -42,6 +42,20 @@ func erase(slot := "slot1") -> void:
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
+## Slot có file mới nhất (cho nút "Tiếp tục"): so sánh thời gian sửa file.
+func latest_slot() -> String:
+	var best := ""
+	var best_t := 0
+	var dir := DirAccess.open("user://saves")
+	if dir:
+		for f in dir.get_files():
+			if f.ends_with(".json"):
+				var t := FileAccess.get_modified_time("user://saves/" + f)
+				if t >= best_t:
+					best_t = t
+					best = f.get_basename()
+	return best
+
 func _migrate(s: Dictionary) -> Dictionary:
 	var v := int(s.get("schema", 1))
 	# Chuỗi migrate tuần tự khi bump schema. Ví dụ:

@@ -55,6 +55,8 @@ func _physics_process(delta: float) -> void:
 		_lod_accum = 0.0
 	var to_player := _player.global_position - global_position
 	var aggro := float(data.get("aggro_range", 200))
+	if TimeOfDay.is_night():
+		aggro *= 1.35                     # đêm: yêu thú hung hăng hơn (design/04 §3)
 	var speed := float(data.get("speed", 70))
 	if to_player.length() < aggro and float(data.get("touch_damage", 0)) > 0.0:
 		velocity = to_player.normalized() * speed           # đuổi
@@ -159,8 +161,20 @@ func _draw() -> void:
 		body = body.lerp(Color(1, 1, 1), 0.7)
 	# bóng
 	draw_circle(Vector2(0, 0), 11 * s, Color(0, 0, 0, 0.22))
-	# thân xoắn (xà) hoặc thân tròn (thỏ)
-	if str(data.get("id", "")) == "yeu_xa":
+	var eid := str(data.get("id", ""))
+	# thân xoắn (xà) · thân tròn (thỏ) · 4 chân (lang)
+	if eid == "hac_lang":
+		var trot := sin(Time.get_ticks_msec() * 0.01) * 1.5 * s
+		draw_circle(Vector2(0, -12 * s + trot), 12 * s, body)             # thân
+		draw_rect(Rect2(-9 * s, -8 * s + trot, 4 * s, 10 * s), body)      # chân
+		draw_rect(Rect2(5 * s, -8 * s + trot, 4 * s, 10 * s), body)
+		draw_circle(Vector2(12 * s, -22 * s + trot), 8 * s, body)         # đầu
+		draw_colored_polygon(PackedVector2Array([Vector2(9 * s, -28 * s + trot),
+			Vector2(12 * s, -38 * s + trot), Vector2(15 * s, -28 * s + trot)]), body)  # tai
+		draw_circle(Vector2(15 * s, -23 * s + trot), 1.8 * s, Color8(255, 120, 90))    # mắt
+		draw_circle(Vector2(-12 * s, -16 * s + trot), 5 * s, body)        # đuôi
+		draw_circle(Vector2(-18 * s, -21 * s + trot), 3.5 * s, body)
+	elif eid == "yeu_xa":
 		for i in 5:
 			var p := Vector2(sin(float(i) * 1.1 + Time.get_ticks_msec() * 0.002) * 10.0 * s, -6.0 - i * 5.0 * s)
 			draw_circle(p, (7.0 - i * 0.7) * s, body)

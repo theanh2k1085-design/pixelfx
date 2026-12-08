@@ -45,7 +45,7 @@ func _ready() -> void:
 
 func _spawn_enemies(cells: Array) -> void:
 	# 2 yêu thú/chunk (design/04 §3) — tất định theo toạ độ, tránh nước & khu nhà
-	var ids := ["yeu_xa", "linh_tho"]
+	var ids := ["yeu_xa", "linh_tho", "hac_lang"]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = (hash(coord) * 17 + 3) & 0x7FFFFFFF
 	# Yêu Xà Vương: chỉ ở vùng hoang (cách làng > 1400px), 15% số chunk

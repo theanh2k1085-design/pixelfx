@@ -45,6 +45,15 @@
       "reward": { "tu_vi": 250, "items": [{ "id": "linh_thach_ha", "count": 5 }] }
     },
     {
+      "id": "diet_ba_lang",
+      "name": "Sói Hoang",
+      "desc": "Hạ 3 Hắc Phong Lang (chúng hung hăng hơn vào ban đêm).",
+      "type": "kill",
+      "enemy": "hac_lang",
+      "count": 3,
+      "reward": { "tu_vi": 200, "items": [{ "id": "thao_linh_chi", "count": 3 }] }
+    },
+    {
       "id": "diet_xa_vuong",
       "name": "Trừ Ma Diệt Yêu",
       "desc": "Hạ Yêu Xà Vương ở vùng hoang ngoài làng (cách làng > 1400 bước).",

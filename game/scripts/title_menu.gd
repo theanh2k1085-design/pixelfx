@@ -52,10 +52,11 @@ func _ready() -> void:
 	btn_new.pressed.connect(_start)
 	v.add_child(btn_new)
 
-	var btn_continue := _btn("↻  Tiếp tục (slot 1)")
-	btn_continue.disabled = not SaveMgr.has_save("slot1")
+	var btn_continue := _btn("↻  Tiếp tục (bản lưu mới nhất)")
+	btn_continue.disabled = SaveMgr.latest_slot() == ""
 	btn_continue.pressed.connect(func():
-		if SaveMgr.load_game("slot1") == OK:
+		var s := SaveMgr.latest_slot()
+		if s != "" and SaveMgr.load_game(s) == OK:
 			_start())
 	v.add_child(btn_continue)
 

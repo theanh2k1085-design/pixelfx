@@ -19,6 +19,7 @@ var merchant: Merchant = null
 var _mg_open := false                # chặn mở chồng mini-game
 var _alchemy_recipe := {}            # công thức đang nấu
 var _shop_open := false
+var _autosave_t := 60.0
 var camera: FreeCamera2D = null
 var hud: Control = null
 var sheet: CharacterSheet = null
@@ -74,6 +75,15 @@ func _process(delta: float) -> void:
 	# vị trí nhân vật → GameState (save/load đúng chỗ)
 	if player and GameState.active:
 		GameState.active.position = player.global_position
+		# mưa linh khí: tu vi thấm dần khi trời mưa (design/04 §3)
+		if _weather_mode == 1 or _weather_mode == 3:
+			GameState.active.tu_vi += 0.35 * delta
+	# tự động lưu mỗi 60s vào slot "auto"
+	_autosave_t -= delta
+	if _autosave_t <= 0.0:
+		_autosave_t = 60.0
+		SaveMgr.save_game("auto")
+		hud.toast("💾 Tự động lưu")
 	# zoom phản hồi (design/03 §4.4): zoom out → giảm hạt, tăng sương mù tầng xa
 	if camera:
 		var z := camera.zoom_target()
