@@ -361,6 +361,18 @@ func _build_player() -> void:
 	merchant.activated.connect(_open_shop)
 	add_child(merchant)
 
+	# cổng dịch chuyển làng ↔ vùng hoang (đi săn boss cho nhanh)
+	var wp_home := Waypoint.new()
+	wp_home.position = Vector2(600, 460)
+	add_child(wp_home)
+	var wp_wild := Waypoint.new()
+	wp_wild.position = Vector2(2112, 1712)      # vùng hoang: gần khu boss spawn
+	add_child(wp_wild)
+	wp_home.target = wp_wild
+	wp_wild.target = wp_home
+	wp_home.used.connect(func(_t): hud.toast("Đã tới vùng hoang — cẩn thận!"))
+	wp_wild.used.connect(func(_t): hud.toast("Đã về làng Vân Khê"))
+
 	GameState.player_fainted.connect(func():
 		player.global_position = Vector2(512, 512)
 		camera.recenter()
