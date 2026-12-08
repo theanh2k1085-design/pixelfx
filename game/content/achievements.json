@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "achievements": [
+    {
+      "id": "first_blood",
+      "name": "Hạ Sát Đầu Tiên",
+      "desc": "Hạ 1 yêu thú bất kỳ.",
+      "type": "kill",
+      "enemy": "*",
+      "count": 1,
+      "reward": { "tu_vi": 30, "items": [] }
+    },
+    {
+      "id": "tho_san_van_khe",
+      "name": "Thợ Săn Vân Khê",
+      "desc": "Hạ tổng cộng 25 yêu thú.",
+      "type": "kill",
+      "enemy": "*",
+      "count": 25,
+      "reward": { "tu_vi": 150, "items": [{ "id": "linh_thach_ha", "count": 10 }] }
+    },
+    {
+      "id": "chu_linh_thach",
+      "name": "Chủ Linh Thạch",
+      "desc": "Thu thập tổng cộng 100 Linh Thạch Hạ Phẩm.",
+      "type": "collect",
+      "item": "linh_thach_ha",
+      "count": 100,
+      "reward": { "tu_vi": 200, "items": [] }
+    },
+    {
+      "id": "dai_tu_si",
+      "name": "Đại Tu Sĩ",
+      "desc": "Đạt cảnh giới Trúc Cơ.",
+      "type": "realm",
+      "realm": "truc_co",
+      "reward": { "tu_vi": 300, "items": [{ "id": "tru_khi_dan", "count": 1 }] }
+    },
+    {
+      "id": "tru_ma_ve_dao",
+      "name": "Trừ Ma Vệ Đạo",
+      "desc": "Hạ Yêu Xà Vương.",
+      "type": "kill",
+      "enemy": "xa_vuong",
+      "count": 1,
+      "reward": { "tu_vi": 500, "items": [{ "id": "ngoc_bich_ho", "count": 1 }] }
+    },
+    {
+      "id": "ky_tu_thien_tu",
+      "name": "Kỳ Tú Thiên Tử",
+      "desc": "Hoàn thành 5 nhiệm vụ.",
+      "type": "quests",
+      "count": 5,
+      "reward": { "tu_vi": 250, "items": [{ "id": "phu_toc", "count": 2 }] }
+    }
+  ]
+}

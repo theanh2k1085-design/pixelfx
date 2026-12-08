@@ -30,6 +30,9 @@ func _ready() -> void:
 	_build_minimap()
 	GameState.quest_completed.connect(func(q):
 		toast("Hoàn thành nhiệm vụ: " + str(q.get("name", ""))))
+	GameState.achievement_unlocked.connect(func(a):
+		toast("🏆 Mở khoá thành tựu: " + str(a.get("name", "")))
+		Sfx.play("quest"))
 
 func setup(p: Player, cam: FreeCamera2D, s: CharacterSheet) -> void:
 	player = p
@@ -155,6 +158,12 @@ func _build_top_bar() -> void:
 		var pop := SettingsPopup.new()
 		add_child(pop))
 	top.add_child(b_set)
+
+	var b_ach := _make_button("🏆", Vector2(48, 48))
+	b_ach.pressed.connect(func():
+		var pop := AchievementsPopup.new()
+		add_child(pop))
+	top.add_child(b_ach)
 
 var _vfx_idx := -1
 

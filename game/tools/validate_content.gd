@@ -14,6 +14,24 @@ func _initialize() -> void:
 	var quests := _load("res://content/quests.json", ["id", "name", "desc", "type", "reward"])
 	var enemies := _load("res://content/enemies.json", ["id", "name", "hp", "speed", "loot_table"])
 	var recipes := _load("res://content/recipes.json", ["id", "name", "desc", "inputs", "outputs"])
+	var achievements := _load("res://content/achievements.json", ["id", "name", "desc", "type", "reward"])
+
+	for aid in achievements:
+		var a: Dictionary = achievements[aid]
+		match str(a.get("type", "")):
+			"kill":
+				if str(a.get("enemy", "")) != "" and str(a.get("enemy", "")) != "*":
+					_ref(enemies, str(a.get("enemy", "")), "enemy", "achievements/%s.enemy" % aid)
+			"collect":
+				_ref(items, str(a.get("item", "")), "item", "achievements/%s.item" % aid)
+			"realm":
+				_ref(realms, str(a.get("realm", "")), "realm", "achievements/%s.realm" % aid)
+			"flag":
+				pass
+			"quests":
+				pass
+			_:
+				_err("achievements/%s: type không hợp lệ '%s'" % [aid, str(a.get("type", ""))])
 
 	for iid in items:
 		var it2: Dictionary = items[iid]
@@ -83,8 +101,8 @@ func _initialize() -> void:
 			_ref(items, str(it.get("id", "")), "item", "realms/%s.breakthrough" % rid)
 
 	if errors == 0:
-		print("✅ Content hợp lệ: %d realms, %d items, %d techniques, %d loot, %d characters, %d quests, %d enemies, %d recipes" %
-			[realms.size(), items.size(), techniques.size(), loot.size(), characters.size(), quests.size(), enemies.size(), recipes.size()])
+		print("✅ Content hợp lệ: %d realms, %d items, %d techniques, %d loot, %d characters, %d quests, %d enemies, %d recipes, %d achievements" %
+			[realms.size(), items.size(), techniques.size(), loot.size(), characters.size(), quests.size(), enemies.size(), recipes.size(), achievements.size()])
 		quit(0)
 	else:
 		print("❌ Có %d lỗi dữ liệu — xem log trên." % errors)

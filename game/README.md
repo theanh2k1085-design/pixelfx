@@ -48,6 +48,7 @@ JSON nội dung (`content/*.json`, `assets/vfx/*.json`) nằm trong `include_fil
    | — | Boss **Yêu Xà Vương** (tím, to 1.6×) chỉ xuất hiện ở vùng hoang cách làng > 1400px — loot riêng |
    | — | **Đêm**: quái aggro +35% · **Mưa**: tu vi thấm dần (+0.35/s) · **Autosave** mỗi 60s (slot auto) |
    | — | Chí mạng 5% cơ bản (×1.6) — tăng qua `crit_rate`/`crit_dmg` trong effects; số cam + "!" là crit |
+   | 🏆 (thanh trên) | Sổ thành tựu: hạ quái / nhặt đồ / lên cảnh giới / làm nhiệm vụ → mở khoá + thưởng |
    | — | Minimap góc phải: mũi tên hướng đi, yêu thú (đỏ), vật phẩm (xanh), làng (vàng) |
    | — | Nhặt linh thạch/linh thảo quanh làng (tới gần là tự nhặt) · tracker nhiệm vụ góc trái |
    | Nút "VFX ▶" | Phát lần lượt 18 VFX (12 gốc + 6 biến thể ngũ hành) tại nhân vật |
@@ -83,6 +84,7 @@ game/
 │   ├── characters.json      #   template nam (Lâm Vấn Kiếm) & nữ (Tô Linh Chi)
 │   ├── enemies.json         #   yêu thú (xà/thỏ/hắc lang) + boss Yêu Xà Vương
 │   ├── recipes.json         #   công thức luyện đan (inputs/outputs/tu_vi_bonus)
+│   ├── achievements.json    #   thành tựu (kill/collect/realm/quests + thưởng)
 │   └── quests.json          #   nhiệm vụ: collect / realm / flag / kill (hạ quái)
 ├── assets/
 │   ├── tiles/atlas.png      # tileset 22 ô 32×32 (sinh bởi tools/gen_atlas.py)
@@ -113,6 +115,7 @@ game/
 │   ├── title_menu.gd        # màn hình tiêu đề: Chơi mới / Tiếp tục / Cài đặt / Thoát
 │   ├── quest_journal.gd     # nhật ký nhiệm vụ (chạm tracker để mở)
 │   ├── pause_menu.gd        # menu tạm dừng (Esc / Back Android)
+│   ├── achievements_popup.gd # sổ thành tựu (nút 🏆)
 │   ├── breakthrough_minigame.gd  # mini-game độ kiếp (tụ linh + né lôi, F7)
 │   ├── chunk.gd             # chunk 32×32 tile vẽ procedural, tất định theo toạ độ
 │   ├── hills_layer.gd       # đồi parallax (chiều sâu giả lập — design/01 §3.3)

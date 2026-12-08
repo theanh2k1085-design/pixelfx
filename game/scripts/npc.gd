@@ -16,6 +16,7 @@ const BARKS := [
 var _bark_label: Label = null
 var _bark_t := 10.0
 var _bark_show := 0.0
+var _atk_t := 1.5                   # hỗ trợ chiến đấu: quét quái gần mỗi ~2s
 
 @export var is_female := true
 
@@ -64,6 +65,16 @@ func _bark(text: String) -> void:
 	_bark_show = 2.8
 
 func _process(delta: float) -> void:
+	# hỗ trợ chiến đấu (design/02 §1.3): chém quái tới gần, sát thương nhỏ
+	_atk_t -= delta
+	if _atk_t <= 0.0:
+		_atk_t = randf_range(1.8, 2.6)
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if global_position.distance_to(e.global_position) < 72.0:
+				e.take_damage(6.0)
+				VfxLibrary.play(get_parent(), "sword-slash", global_position + Vector2(0, -26), facing == "left")
+				Sfx.play("slash", -8.0)
+				break
 	if _bark_show > 0.0:
 		_bark_show -= delta
 		if _bark_show <= 0.0 and _bark_label:

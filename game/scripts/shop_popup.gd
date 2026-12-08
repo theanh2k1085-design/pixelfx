@@ -125,7 +125,7 @@ func _refresh() -> void:
 		row.add_child(buy)
 		_buy_list.add_child(row)
 
-	var inv: Dictionary = GameState.active.inventory if GameState.active else {}
+	var inv := GameState.inventory_map()
 	for id in inv:
 		var sid := str(id)
 		if sid == GEM or int(inv[id]) <= 0:

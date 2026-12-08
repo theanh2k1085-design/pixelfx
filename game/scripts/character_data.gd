@@ -42,6 +42,7 @@ func to_dict() -> Dictionary:
 		"realm": {"id": realm_id, "tier": realm_tier}, "tu_vi": tu_vi,
 		"technique": technique_id,
 		"base_stats": stats, "start_items": inventory.map(func(e): return e.id),
+		"inventory": inventory.map(func(e): return {"id": str(e.id), "count": int(e.count)}),
 		"pos": [position.x, position.y],
 	}
 
@@ -61,6 +62,12 @@ func from_dict(d: Dictionary) -> void:
 	tu_vi = built.tu_vi
 	stats = built.stats
 	inventory = built.inventory
+	# lưu theo dòng {id, count} (giữ số lượng stack) — fallback cho save cũ
+	var rows = d.get("inventory", [])
+	if rows is Array and rows.size() > 0:
+		inventory = []
+		for r in rows:
+			inventory.append({"id": str(r.get("id", "")), "count": int(r.get("count", 1))})
 	var pos = d.get("pos", [0, 0])
 	position = Vector2(pos[0], pos[1])
 

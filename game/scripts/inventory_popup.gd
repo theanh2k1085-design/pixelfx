@@ -71,7 +71,7 @@ func _ready() -> void:
 func _rebuild_grid() -> void:
 	for c in _grid.get_children():
 		c.queue_free()
-	var inv: Dictionary = GameState.active.inventory if GameState.active else {}
+	var inv := GameState.inventory_map()
 	if inv.is_empty():
 		var empty := Label.new()
 		empty.text = "(trống)"
@@ -92,7 +92,7 @@ func _rebuild_grid() -> void:
 func _on_cell_pressed(id: String, _btn: Button) -> void:
 	_selected = id
 	var item := ContentDB.item(id)
-	var inv: Dictionary = GameState.active.inventory if GameState.active else {}
+	var inv := GameState.inventory_map()
 	_detail_label.text = "%s — %s · %s\n%s\nSở hữu: %d" % [
 		str(item.get("name", id)), str(item.get("type", "")),
 		str(item.get("rank", "phàm")), str(item.get("desc", "")), int(inv.get(id, 0))]

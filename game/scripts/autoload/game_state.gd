@@ -13,9 +13,12 @@ signal active_changed(c: CharacterData)
 signal quest_completed(quest: Dictionary)
 signal player_fainted
 signal player_damaged(amount: float)
+signal achievement_unlocked(a: Dictionary)
 
 var quest_done := {}               # id -> true
 var kill_counts := {}              # enemy id (hoặc "*") -> số đã hạ
+var collect_counts := {}           # item id -> tổng số đã nhặt (thành tựu)
+var ach_done := {}                 # achievement id -> true
 var _check_accum := 0.0
 
 var _autosave_accum := 0.0
@@ -33,6 +36,7 @@ func _process(delta: float) -> void:
 	if _check_accum >= 5.0:           # nhiệm vụ kiểm tra định kỳ (loại collect/realm)
 		_check_accum = 0.0
 		check_quests()
+		check_achievements()
 
 func _build_party_from_content() -> void:
 	for id in ContentDB.characters:
@@ -60,16 +64,29 @@ func count_item(id: String) -> int:
 			total += int(e.count)
 	return total
 
+## Túi đồ dạng map {id: count} cho UI (inventory gốc là mảng [{id, count}]).
+func inventory_map() -> Dictionary:
+	var out := {}
+	if active == null:
+		return out
+	for e in active.inventory:
+		out[str(e.id)] = int(e.get("count", 0))
+	return out
+
 func add_item(id: String, n: int) -> void:
 	if active == null or n == 0:
 		return
+	if n > 0:
+		collect_counts[id] = int(collect_counts.get(id, 0)) + n
 	for e in active.inventory:
 		if str(e.id) == id:
 			e.count = int(e.count) + n
 			check_quests()
+			check_achievements()
 			return
 	active.inventory.append({"id": id, "count": n})
 	check_quests()
+	check_achievements()
 
 # --- Sát thương (yêu thú chạm người) ---
 
@@ -168,6 +185,38 @@ func register_kill(enemy_id: String) -> void:
 	kill_counts[enemy_id] = int(kill_counts.get(enemy_id, 0)) + 1
 	kill_counts["*"] = int(kill_counts.get("*", 0)) + 1
 	check_quests()
+	check_achievements()
+
+# --- Thành tựu (content/achievements.json) ---
+
+func check_achievements() -> void:
+	for id in ContentDB.achievements:
+		if ach_done.has(id):
+			continue
+		var a: Dictionary = ContentDB.achievements[id]
+		if not _ach_ok(a):
+			continue
+		ach_done[id] = true                  # đánh dấu TRƯỚC khi thưởng (chống chạy lại)
+		for it in a.get("reward", {}).get("items", []):
+			add_item(str(it.get("id", "")), int(it.get("count", 1)))
+		if active and float(a.get("reward", {}).get("tu_vi", 0)) > 0:
+			active.tu_vi += float(a["reward"].get("tu_vi", 0))
+		achievement_unlocked.emit(a)
+
+func _ach_ok(a: Dictionary) -> bool:
+	match str(a.get("type", "")):
+		"kill":
+			return int(kill_counts.get(str(a.get("enemy", "*")), 0)) >= int(a.get("count", 1))
+		"collect":
+			return int(collect_counts.get(str(a.get("item", "")), 0)) >= int(a.get("count", 1))
+		"realm":
+			var r := ContentDB.realm(active.realm_id) if active else {}
+			return int(r.get("order", 0)) >= int(ContentDB.realm(str(a.get("realm", ""))).get("order", 0))
+		"flag":
+			return bool(flags.get(str(a.get("flag", "")), false))
+		"quests":
+			return quest_done.size() >= int(a.get("count", 1))
+	return false
 
 # --- Snapshot / hồi phục cho Save (chỉ dữ liệu thuần, không lưu node) ---
 
@@ -180,6 +229,8 @@ func snapshot() -> Dictionary:
 		"flags": flags,
 		"quest_done": quest_done,
 		"kill_counts": kill_counts,
+		"collect_counts": collect_counts,
+		"ach_done": ach_done,
 		"chunk_state": dirty_chunks,
 	}
 
@@ -189,6 +240,8 @@ func apply(state: Dictionary) -> void:
 	flags = state.get("flags", {})
 	quest_done = state.get("quest_done", {})
 	kill_counts = state.get("kill_counts", {})
+	collect_counts = state.get("collect_counts", {})
+	ach_done = state.get("ach_done", {})
 	dirty_chunks = state.get("chunk_state", {})
 	var rows = state.get("party", [])
 	party.clear()
