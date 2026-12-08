@@ -8,9 +8,11 @@
 ## 0. Lấy bản test
 
 ### A. APK cho Android (khuyên dùng)
-1. Mở GitHub → repo `theanh2k1085-design/pixelfx` → **Actions** → chạy **game-build**
-   (loại *workflow_dispatch*, tên hiển thị `game-build`).
-2. Vào run mới nhất → mục **Artifacts** → tải **`tutien-apk`**.
+1. **Bản build sẵn (08/12/2026):** mở
+   https://github.com/theanh2k1085-design/pixelfx/actions/runs/47984434962
+   → mục **Artifacts** → tải **`tutien-apk`** (APK debug ~64 MB).
+   *(Artifact tự hết hạn sau ~90 ngày — hết hạn thì làm bước 2.)*
+2. Tự build lại: **Actions** → workflow **game-build** → **Run workflow** → chờ job `build-android` xanh (~2 phút) → tải artifact `tutien-apk` trong run đó.
 3. Cài APK trên máy (Bật *Cài app không rõ nguồn gốc* cho trình duyệt/trình quản lý file).
    - Game **nằm ngang**, cảm ứng đầy đủ. Máy tầm thấp vẫn chơi được (tự hạ đồ hoạ nếu FPS thấp).
 
