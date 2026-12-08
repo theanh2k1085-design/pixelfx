@@ -25,6 +25,7 @@ vẽ bằng code — mở lên là chạy, sau đó thay dần bằng art thật
    | F1–F4, F6 | Nhảy thời gian: rạng đông → sáng → trưa → chiều tà → đêm |
    | F7 | Demo chuỗi **đột phá**: trận pháp tụ linh → nổ khí (đổi màu theo linh căn) → thăng cấp |
    | F8 | Bật/tắt Dev HUD (fps · draw call · node · RAM · VFX VRAM · tier) |
+   | T | Đổi thời tiết: trời quang → mưa → đom đóm → mưa + đom đóm (overlay màn hình) |
    | Nút "VFX ▶" | Phát lần lượt 18 VFX (12 gốc + 6 biến thể ngũ hành) tại nhân vật |
    | Nút "Chất lượng" | Xoay tier Thấp → Trung → Cao (30/60 fps) |
 
@@ -78,13 +79,16 @@ game/
 │   ├── motes.gd             # đốm linh khí (CPUParticles2D + budget theo tier)
 │   ├── hud.gd               # D-pad, Sổ/Lưu/Tải/Chất lượng/VFX, nhãn giờ
 │   ├── character_sheet.gd   # bản thông tin nhân vật 3 tab (design/02 §3)
+│   ├── weather_overlay.gd   # mưa/đom đóm phủ màn hình (không theo camera)
 │   ├── tileset_builder.gd   # TileSet runtime từ atlas.png (TileMapLayer, Godot 4.3+)
 │   ├── vfx_sheet.gd         # đọc sheet PNG+JSON kiểu Aseprite từ pixelfx
 │   ├── vfx_player.gd        # phát VFX (loop/one-shot, blend additive cho "khí")
 │   ├── vfx_library.gd       # thư viện VFX nạp LAZY (giữ RAM mobile trong tầm)
 │   ├── gfx.gd               # tiện ích không asset (texture đèn radial…)
 │   └── autoload/            # ContentDB · GameState · SaveMgr · Quality · TimeOfDay · World
-└── tools/validate_content.gd  # check JSON/id — chạy trong CI
+└── tools/
+    ├── validate_content.gd  # check JSON/id — chạy trong CI
+    └── smoke_test.gd        # smoke không GPU: script/asset/VFX/tileset/save roundtrip (CI)
 ```
 
 ## Thay art thật vào đâu
@@ -119,7 +123,10 @@ bash game/tools/export_vfx.sh
 ## Kiểm tra dữ liệu trước khi build
 
 ```bash
-godot --headless --path game -s res://tools/validate_content.gd
+godot --headless --path game -s res://tools/validate_content.gd   # JSON, id, tham chiếu chéo
+godot --headless --path game -s res://tools/smoke_test.gd         # script/asset/save roundtrip
+BENCH_SECONDS=5 BENCH_QUIT=1 godot --headless --path game res://benchmark.tscn  # bench CPU (CI)
 ```
 
 → Exit 0: JSON hợp lệ (id duy nhất, tham chiếu realm/item/technique đều tồn tại).
+CI chạy đủ 3 lệnh trên mỗi push (xem `.github/workflows/game-build.yml`).

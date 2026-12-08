@@ -18,10 +18,13 @@ var sky_rect: ColorRect = null
 var modulate: CanvasModulate = null
 var _world_accum := 0.0
 var _dev_hud: DevHud = null
+var _weather: WeatherOverlay = null
+var _weather_mode := 0        # 0 tắt · 1 mưa · 2 đom đóm · 3 mưa + đom đóm
 
 func _ready() -> void:
 	_setup_input()
 	VfxLibrary.discover()
+	GameState.active_changed.connect(func(c): player.set_character(c.gender == "nu"))
 	_build_sky()
 	_build_parallax()
 	var chunks := Node2D.new()
@@ -84,6 +87,17 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				_dev_hud.queue_free()
 				_dev_hud = null
 				hud.toast("Dev HUD: TẮT")
+		KEY_T:
+			_weather_mode = (_weather_mode + 1) % 4
+			_apply_weather()
+			hud.toast("Thời tiết: " + ["trời quang", "mưa", "đom đóm", "mưa + đom đóm"][_weather_mode])
+
+func _apply_weather() -> void:
+	if _weather == null:
+		_weather = WeatherOverlay.new()
+		add_child(_weather)
+	_weather.set_weather(_weather_mode == 1 or _weather_mode == 3,
+		_weather_mode == 2 or _weather_mode == 3)
 
 func _breakthrough_demo() -> void:
 	# Demo chuỗi đột phá: trận pháp tụ linh → nổ khí (đổi màu theo linh căn) → thăng cấp.

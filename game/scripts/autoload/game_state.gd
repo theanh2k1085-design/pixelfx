@@ -9,6 +9,8 @@ var world_seed := 20261208
 var flags := {}                  # cờ quest/nhân quả: id -> giá trị
 var dirty_chunks := {}           # "chunk:x,y" -> Dictionary state đã đổi
 
+signal active_changed(c: CharacterData)
+
 var _autosave_accum := 0.0
 
 func _ready() -> void:
@@ -34,6 +36,7 @@ func switch_active() -> void:
 	var idx := party.find(active)
 	active = party[(idx + 1) % party.size()]
 	print("[GameState] Vai chính: %s" % active.display_name)
+	active_changed.emit(active)
 
 # --- Snapshot / hồi phục cho Save (chỉ dữ liệu thuần, không lưu node) ---
 
@@ -64,3 +67,4 @@ func apply(state: Dictionary) -> void:
 			active = c
 	if active == null and party.size() > 0:
 		active = party[0]
+	active_changed.emit(active)

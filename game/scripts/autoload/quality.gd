@@ -35,14 +35,17 @@ func apply() -> void:
 			get_tree().call_group("motes", "set_budget", 0.25)
 			get_tree().call_group("lights", "set_shadow_enabled", false)
 			get_tree().call_group("hero_lights", "set_shadow_enabled", false)
+			get_tree().call_group("weather_heavy", "set_visible", false)   # mưa dày: tắt ở máy yếu
 		Tier.MID:
 			Engine.max_fps = 60
 			get_tree().call_group("motes", "set_budget", 0.7)
 			get_tree().call_group("lights", "set_shadow_enabled", false)
 			get_tree().call_group("hero_lights", "set_shadow_enabled", true)
+			get_tree().call_group("weather_heavy", "set_visible", true)
 		Tier.HIGH:
 			Engine.max_fps = 60
 			get_tree().call_group("motes", "set_budget", 1.0)
 			get_tree().call_group("lights", "set_shadow_enabled", true)
 			get_tree().call_group("hero_lights", "set_shadow_enabled", true)
+			get_tree().call_group("weather_heavy", "set_visible", true)
 	print("[Quality] Áp dụng tier %s (max_fps=%d)" % [tier_name(), Engine.max_fps])

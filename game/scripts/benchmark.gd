@@ -8,8 +8,12 @@ var _t := 0.0
 var _samples := 0
 var _fps_sum := 0.0
 var _done := false
+var _bench_seconds := 10.0
 
 func _ready() -> void:
+	var env := OS.get_environment("BENCH_SECONDS")
+	if env != "":
+		_bench_seconds = maxf(1.0, float(env))
 	_dev = DevHud.new()
 	add_child(_dev)
 
@@ -62,7 +66,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	_samples += 1
 	_fps_sum += Engine.get_frames_per_second()
-	if _t >= 10.0:
+	if _t >= _bench_seconds:
 		_done = true
 		var avg := _fps_sum / maxf(1.0, float(_samples))
 		var suggestion := "Thấp"
@@ -78,6 +82,8 @@ func _process(delta: float) -> void:
 		]
 		print(msg)
 		_dev.label.text += "\n" + msg
+		if OS.get_environment("BENCH_QUIT") == "1":
+			get_tree().quit(0)      # chế độ CI: chạy xong thì thoát
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var k := event as InputEventKey

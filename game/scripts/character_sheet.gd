@@ -121,6 +121,7 @@ func _build_tab_tu_luyen() -> Control:
 	var page := VBoxContainer.new()
 	page.name = "Tu luyện"
 	_make_row(page, "tl", "congphap", "Công pháp đang tu")
+	_make_row(page, "tl", "congphap_he", "Hệ công pháp")
 	_make_bar(page, "tl", "linhluc", "Linh lực")
 	_make_bar(page, "tl", "khihuyet", "Khí huyết")
 	_make_row(page, "tl", "thanthuc", "Thần thức")
@@ -162,12 +163,13 @@ func bind(c: CharacterData) -> void:
 	_set("tl", "linhluc", "")   # phần trăm do ProgressBar hiển thị
 	var kh := float(c.stats.get("khi_huyet_max", 100))
 	_bar("tl", "khihuyet", float(c.stats.get("khi_huyet", 0)) / kh * 100.0)
-	_set("tl", "congphap", str(ContentDB.technique("loi_van_tam_thuc").get("name", "—")))
+	_set("tl", "congphap", c.technique_label())
+	_set("tl", "congphap_he", c.technique_element_label())
 	_set("tl", "thanthuc", str(c.stats.get("than_thuc", 0)))
 	_set("tl", "thephach", str(c.stats.get("the_phach", 0)))
 	_set("tl", "ngukiem", "%.1f" % float(c.stats.get("toc_do_ngu_kiem", 1.0)))
 
-	_set("tb", "bmt", "Thanh Phong (Kiếm)" if c.gender == "nam" else "Thanh Tâm Lô (Đan lò)")
+	_set("tb", "bmt", c.first_phap_bao_label())
 	_set("tb", "dangdung", "Hộ Tâm Kính · Phù Tốc")
 	var dan := 0
 	var thach := 0

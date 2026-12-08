@@ -11,6 +11,7 @@ const SPEED := 150.0
 var facing := "down"
 var _frames := {}
 var _sprite: Sprite2D = null
+var _light: PointLight2D = null
 var _anim_t := 0.0
 var _frame := 0
 
@@ -24,20 +25,28 @@ func _ready() -> void:
 	add_child(shape)
 
 	# "Linh quang" bám theo nhân vật — đèn hero, shadow bật ở tier Trung+.
-	var light := PointLight2D.new()
-	light.texture = Gfx.radial_light(256, Color(1.0, 0.92, 0.72) if not is_female else Color(0.72, 0.95, 1.0))
-	light.texture_scale = 2.6
-	light.energy = 0.85
-	light.position = Vector2(0, -28)
-	light.add_to_group("hero_lights")
-	add_child(light)
+	_light = PointLight2D.new()
+	_light.texture_scale = 2.6
+	_light.energy = 0.85
+	_light.position = Vector2(0, -28)
+	_light.add_to_group("hero_lights")
+	add_child(_light)
 
 	# Sprite + normal map (texture_normal → PointLight2D tạo mô-đun, design/01 §3.2)
-	_frames = CharacterSprites.get(is_female)
 	_sprite = Sprite2D.new()
 	_sprite.offset = Vector2(0, 30)     # pivot ở chân (frame 64×64)
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_sprite)
+	set_character(is_female)
+
+func set_character(female: bool) -> void:
+	# Hoán vai nam/nữ: đổi sheet sprite + màu linh quang (design/02 §1.3).
+	is_female = female
+	facing = "down"
+	_frames = CharacterSprites.get(is_female)
+	if _light:
+		_light.texture = Gfx.radial_light(256,
+			Color(1.0, 0.92, 0.72) if not is_female else Color(0.72, 0.95, 1.0))
 	_apply_frame()
 
 func _physics_process(_delta: float) -> void:

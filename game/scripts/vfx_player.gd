@@ -44,7 +44,7 @@ func _draw() -> void:
 		return
 	var f: Dictionary = sheet.frames[_idx]
 	var rect: Rect2 = f.rect
-	var dest := Rect2(-sheet.pivot, rect.size)
+	var dest := Rect2(-sheet.pivot * scale_factor, rect.size * scale_factor)
 	if flip_h:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1, 1))
 	draw_texture_rect_region(sheet.texture, dest, rect)

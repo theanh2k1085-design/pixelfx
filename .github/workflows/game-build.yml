@@ -20,6 +20,12 @@ jobs:
       - name: Validate content (JSON, id, tham chiếu chéo)
         run: godot --headless --path game -s res://tools/validate_content.gd
 
+      - name: Smoke test (script/asset/VFX/tileset/save roundtrip)
+        run: godot --headless --path game -s res://tools/smoke_test.gd
+
+      - name: Headless benchmark (CPU frame-time smoke, informational)
+        run: BENCH_SECONDS=5 BENCH_QUIT=1 godot --headless --path game res://benchmark.tscn
+
   build-android:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest

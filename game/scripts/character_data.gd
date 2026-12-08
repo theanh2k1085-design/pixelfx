@@ -11,6 +11,7 @@ extends Resource
 var linh_can := {}                     # {chinh, phu, di, di_rate}
 var realm_id := "pham_nhan"
 var realm_tier := 1
+var technique_id := ""                 # công pháp đang tu (content/techniques.json)
 var tu_vi := 0.0                       # điểm tu vi trong cảnh giới hiện tại
 var stats := {}                        # linh_luc, linh_luc_max, khi_huyet, the_phach, than_thuc...
 var inventory := []                    # [{id, count}]
@@ -27,6 +28,7 @@ static func from_template(t: Dictionary) -> CharacterData:
 	var realm: Dictionary = t.get("realm", {})
 	c.realm_id = str(realm.get("id", "pham_nhan"))
 	c.realm_tier = int(realm.get("tier", 1))
+	c.technique_id = str(t.get("technique", ""))
 	c.tu_vi = float(t.get("tu_vi", 0.0))
 	c.stats = t.get("base_stats", {}).duplicate()
 	for it in t.get("start_items", []):
@@ -38,6 +40,7 @@ func to_dict() -> Dictionary:
 		"id": id, "display_name": display_name, "dao_hieu": dao_hieu,
 		"gender": gender, "faction": faction, "linh_can": linh_can,
 		"realm": {"id": realm_id, "tier": realm_tier}, "tu_vi": tu_vi,
+		"technique": technique_id,
 		"base_stats": stats, "start_items": inventory.map(func(e): return e.id),
 		"pos": [position.x, position.y],
 	}
@@ -54,6 +57,7 @@ func from_dict(d: Dictionary) -> void:
 	linh_can = built.linh_can
 	realm_id = built.realm_id
 	realm_tier = built.realm_tier
+	technique_id = built.technique_id
 	tu_vi = built.tu_vi
 	stats = built.stats
 	inventory = built.inventory
@@ -84,3 +88,26 @@ func linh_can_label() -> String:
 	if di != "":
 		return "%s · Dị: %s" % [chinh.capitalize(), di.capitalize()]
 	return chinh.capitalize()
+
+func technique_label() -> String:
+	var t := ContentDB.technique(technique_id)
+	if t.is_empty():
+		return "—"
+	return "%s · %s" % [str(t.get("name", technique_id)), str(t.get("grade", "")).capitalize()]
+
+func technique_element_label() -> String:
+	var t := ContentDB.technique(technique_id)
+	if t.is_empty():
+		return "—"
+	var parts: Array = t.get("element", [])
+	var names := PackedStringArray()
+	for e in parts:
+		names.append(str(e).capitalize())
+	return " / ".join(names)
+
+func first_phap_bao_label() -> String:
+	for e in inventory:
+		var row := ContentDB.item(str(e.id))
+		if str(row.get("type", "")) == "phap_bao":
+			return str(row.get("name", e.id))
+	return "—"
