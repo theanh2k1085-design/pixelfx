@@ -42,6 +42,30 @@ func _ready() -> void:
 
 	_spawn_pickups(cells)
 	_spawn_enemies(cells)
+	_spawn_fishing(cells)
+
+func _spawn_fishing(cells: Array) -> void:
+	# điểm câu trên ô cát sát sông — tối đa 2/chunk, tất định theo toạ độ
+	var spots := 0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = (hash(coord) * 29 + 11) & 0x7FFFFFFF
+	for ty in range(1, CHUNK_TILES - 1):
+		for tx in range(1, CHUNK_TILES - 1):
+			if spots >= 2:
+				return
+			if cells[ty][tx] != "sand":
+				continue
+			var near_water := false
+			for off in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var n: String = cells[ty + off.y][tx + off.x]
+				if n == "water" or n == "water_deep":
+					near_water = true
+					break
+			if near_water and rng.randf() < 0.3:
+				var s := FishingSpot.new()
+				s.position = Vector2(tx * TILE + TILE * 0.5, ty * TILE + TILE * 0.5)
+				add_child(s)
+				spots += 1
 
 func _spawn_enemies(cells: Array) -> void:
 	# 2 yêu thú/chunk (design/04 §3) — tất định theo toạ độ, tránh nước & khu nhà

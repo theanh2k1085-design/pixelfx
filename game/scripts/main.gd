@@ -165,6 +165,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_E:
 			if furnace and player.global_position.distance_to(furnace.position) < AlchemyFurnace.INTERACT_DIST:
 				_open_alchemy()
+			else:
+				for s in get_tree().get_nodes_in_group("fishing_spots"):
+					if player.global_position.distance_to(s.global_position) < 96.0:
+						s._try_use()
+						break
 		KEY_R:
 			if merchant and player.global_position.distance_to(merchant.position) < Merchant.INTERACT_DIST:
 				_open_shop()
@@ -408,6 +413,7 @@ func _build_camera() -> void:
 func _build_ui() -> void:
 	sheet = SheetScript.new()
 	hud = HudScript.new()
+	hud.add_to_group("ui_root")        # popup/minigame từ nơi khác (điểm câu…) treo vào đây
 	var ui_layer := CanvasLayer.new()
 	ui_layer.layer = 10
 	add_child(ui_layer)

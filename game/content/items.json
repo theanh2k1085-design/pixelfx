@@ -42,6 +42,29 @@
       "stack": 9999
     },
     {
+      "id": "ca_linh",
+      "name": "Linh Ngư",
+      "type": "thuc_pham",
+      "rank": "pham",
+      "icon": "",
+      "effects": [{ "stat": "khi_huyet", "value": 25, "when": "use" }],
+      "price": { "currency": "linh_thach_ha", "value": 8 },
+      "stack": 99
+    },
+    {
+      "id": "ca_vang",
+      "name": "Kim Ngư",
+      "type": "thuc_pham",
+      "rank": "hoang",
+      "icon": "",
+      "effects": [
+        { "stat": "khi_huyet", "value": 25, "when": "use" },
+        { "stat": "tu_vi", "value": 50, "when": "use" }
+      ],
+      "price": { "currency": "linh_thach_ha", "value": 40 },
+      "stack": 99
+    },
+    {
       "id": "phuc_linh_dan",
       "name": "Phục Linh Đan",
       "type": "dan_duoc",

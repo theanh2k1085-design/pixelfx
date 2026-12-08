@@ -45,14 +45,14 @@ static func get_sheet(vfx_name: String) -> VfxSheet:
 		_sheets[vfx_name] = s
 	return s
 
-static func play(parent: Node, vfx_name: String, pos: Vector2, flip := false, element := "") -> VfxPlayer:
+static func play(parent: Node, vfx_name: String, pos: Vector2, flip := false, element := "", scale_factor := 1.0) -> VfxPlayer:
 	var name := vfx_name
 	if element != "" and FileAccess.file_exists("%s/%s-%s.json" % [DIR, vfx_name, element]):
 		name = "%s-%s" % [vfx_name, element]
 	var s := get_sheet(name)
 	if s == null:
 		return null
-	return VfxPlayer.spawn(parent, s, pos, flip, bool(ADDITIVE.get(vfx_name, true)))
+	return VfxPlayer.spawn(parent, s, pos, flip, bool(ADDITIVE.get(vfx_name, true)), scale_factor)
 
 static func play_for(parent: Node, vfx_name: String, pos: Vector2, flip := false) -> VfxPlayer:
 	# Đổi palette theo linh căn nhân vật (dị hệ trước, rồi hệ chính) — design/01 §8.

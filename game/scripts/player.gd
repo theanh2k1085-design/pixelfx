@@ -16,6 +16,8 @@ var _frames := {}
 var _sprite: Sprite2D = null
 var _light: PointLight2D = null
 var _anim_t := 0.0
+var _moving := false
+var _step_t := 0.0                    # bụi chân mỗi ~0.34s khi chạy
 var _frame := 0
 
 func _ready() -> void:
@@ -56,6 +58,7 @@ func set_character(female: bool) -> void:
 func _physics_process(_delta: float) -> void:
 	var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	velocity = dir * SPEED
+	_moving = dir.length_squared() > 0.0
 	move_and_slide()
 	if dir.length_squared() > 0.0:
 		if absf(dir.x) > absf(dir.y):
@@ -65,6 +68,12 @@ func _physics_process(_delta: float) -> void:
 
 func _process(delta: float) -> void:
 	skill_cd = maxf(0.0, skill_cd - delta)
+	# bụi chân nhỏ khi chạy (poof scale 0.32)
+	if _moving:
+		_step_t -= delta
+		if _step_t <= 0.0:
+			_step_t = 0.34
+			VfxLibrary.play(get_parent(), "poof", global_position + Vector2(0, -2), false, "", 0.32)
 	# idle nhấp nhô 2 frame @2fps
 	_anim_t += delta
 	if _anim_t >= 0.5:
