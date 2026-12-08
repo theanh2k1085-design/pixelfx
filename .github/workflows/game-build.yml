@@ -116,8 +116,19 @@ jobs:
           fi
           echo "SDK=$SDK HOME=$HOME"
           if [ -n "$SDK" ]; then
+            # Java SDK cho Godot export (keytool đã chạy được = JDK có sẵn)
+            JHOME="${JAVA_HOME:-}"
+            if [ -z "$JHOME" ]; then
+              JBIN="$(readlink -f "$(command -v java)" 2>/dev/null || true)"
+              [ -n "$JBIN" ] && JHOME="$(dirname "$(dirname "$JBIN")")"
+            fi
+            echo "JHOME=$JHOME"
             mkdir -p "$HOME/.config/godot"
-            printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\n' "$SDK" > "$HOME/.config/godot/editor_settings-4.4.tres"
+            {
+              printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\n'
+              printf 'export/android/android_sdk_path = "%s"\n' "$SDK"
+              if [ -n "$JHOME" ]; then printf 'export/android/java_sdk_path = "%s"\n' "$JHOME"; fi
+            } > "$HOME/.config/godot/editor_settings-4.4.tres"
             cat "$HOME/.config/godot/editor_settings-4.4.tres"
           fi
           godot --headless --path game --export-debug "Android" build/tutien-debug.apk > /tmp/export.log 2>&1
