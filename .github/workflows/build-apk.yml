@@ -1,0 +1,144 @@
+# ==============================================================================
+#  BUILD APK TRÊN CLOUD — KHÔNG CẦN CÀI UNITY TRÊN MÁY
+# ==============================================================================
+#
+#  Cách dùng (3 bước, không cần biết gì về CI):
+#    1. Push code lên GitHub (đúng branch này).
+#    2. Vào tab "Actions" → chọn "Build Android APK" → bấm "Run workflow".
+#    3. Đợi ~15–25 phút → tải APK ở mục "Artifacts" ngay trong trang lần chạy đó.
+#
+#  Vì sao được miễn phí:
+#    - Runner `ubuntu-latest` của GitHub Actions miễn phí 2.000 phút/tháng cho repo
+#      công khai (không giới hạn với repo public).
+#    - Unity cần license: GameCI nhận `UNITY_LICENSE` qua secret. Unity **Personal**
+#      miễn phí — lấy file license bằng `unity-license-activate` (xem hướng dẫn bên dưới).
+#
+#  CẦN LÀM MỘT LẦN (5 phút):
+#    a) Tạo secret `UNITY_LICENSE`:
+#       - Cách A (dễ nhất): mở https://license.unity3d.com/manual, tải file .alf sinh từ
+#         `unity-license-activate`, làm theo hướng dẫn của GameCI, dán nội dung .ulf vào secret.
+#       - Cách B: dùng workflow `unity-activate.yml` (GameCI có sẵn) để in ra file license.
+#       Xem: https://game.ci/docs/github/activation
+#    b) (tuỳ chọn) thêm secret `ANDROID_KEYSTORE_BASE64` + `ANDROID_KEYSTORE_PASS`
+#       + `ANDROID_KEYALIAS_NAME` + `ANDROID_KEYALIAS_PASS` để ký bằng keystore riêng.
+#       Không có thì Unity ký bằng debug key — vẫn cài thử được.
+#
+#  Mã trạng thái: workflow fail nếu build fail (BuildAndroid gọi EditorApplication.Exit(1)).
+# ==============================================================================
+
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: 'Loại build'
+        required: true
+        default: 'apk-dev'
+        type: choice
+        options:
+          - apk-dev        # APK development — có DebugConsole, để test
+          - apk-release    # APK release — để cài thử bản thật
+          - aab-release    # AAB — để upload Google Play
+      unity_version:
+        description: 'Phiên bản Unity (phải khớp ProjectSettings/ProjectVersion.txt)'
+        required: false
+        default: '2022.3.62f1'
+        type: string
+
+  # Cho phép chạy tự động khi push tag phiên bản
+  push:
+    tags:
+      - 'v*'
+
+env:
+  UNITY_PROJECT_PATH: tutien/unity-project
+
+jobs:
+  build:
+    name: ${{ github.event.inputs.build_type || 'apk-release' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      # ---------- 1. Lấy code ----------
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      # ---------- 2. Cache (giảm thời gian build lần sau từ ~25 → ~8 phút) ----------
+      - name: Cache Library
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.UNITY_PROJECT_PATH }}/Library
+          key: Library-${{ hashFiles(format('{0}/Assets/**', env.UNITY_PROJECT_PATH), format('{0}/Packages/**', env.UNITY_PROJECT_PATH)) }}
+          restore-keys: |
+            Library-
+
+      # ---------- 3. (tuỳ chọn) giải mã keystore ----------
+      - name: Decode keystore
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        run: |
+          mkdir -p "${{ env.UNITY_PROJECT_PATH }}/keystore"
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d \
+            > "${{ env.UNITY_PROJECT_PATH }}/keystore/tutien.keystore"
+          echo "✅ Đã giải mã keystore"
+        shell: bash
+
+      # ---------- 4. Chọn method build ----------
+      - name: Resolve build method
+        run: |
+          case "${{ github.event.inputs.build_type }}" in
+            aab-release) echo "BUILD_METHOD=TuTien.EditorTools.BuildAndroid.FullPipelineAabFromCommandLine" >> $GITHUB_ENV ;;
+            apk-dev)     echo "BUILD_METHOD=TuTien.EditorTools.BuildAndroid.FullPipelineDevFromCommandLine" >> $GITHUB_ENV ;;
+            *)           echo "BUILD_METHOD=TuTien.EditorTools.BuildAndroid.FullPipelineFromCommandLine"    >> $GITHUB_ENV ;;
+          esac
+        shell: bash
+
+      # ---------- 5. Build bằng GameCI ----------
+      #  `buildMethod` trỏ tới 3 method tĩnh trong Editor/BuildAndroid.cs
+      - name: Build with Unity
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: ${{ env.UNITY_PROJECT_PATH }}
+          unityVersion: ${{ github.event.inputs.unity_version || '2022.3.62f1' }}
+          targetPlatform: Android
+          androidExportType: ${{ (github.event.inputs.build_type == 'aab-release') && 'androidAppBundle' || 'androidPackage' }}
+          # Lưu ý: `developmentBuild` KHÔNG có tác dụng khi `buildMethod` tự build —
+          # BuildAndroid.cs tự quyết định từ tên method (xem ApplyPlayerSettings).
+          # Scripting backend + kiến trúc do BuildAndroid.cs đặt; builder không ghi đè.
+          # Dùng biến env BUILD_METHOD (tính ở step trước) thay vì biểu thức lồng trong YAML —
+          # biểu thức nhiều dòng dễ sai cú pháp và rất khó debug.
+          buildMethod: ${{ env.BUILD_METHOD }}
+          allowDirtyBuild: true
+
+      # ---------- 6. Upload artifact — người dùng tải ở đây ----------
+      - name: Upload APK / AAB
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tutien-${{ github.event.inputs.build_type || 'apk' }}-${{ github.run_number }}
+          path: |
+            ${{ env.UNITY_PROJECT_PATH }}/Builds/Android/*.apk
+            ${{ env.UNITY_PROJECT_PATH }}/Builds/Android/*.aab
+            build/**/*.apk
+            build/**/*.aab
+          if-no-files-found: warn
+          retention-days: 30
+
+      # ---------- 7. Log khi fail ----------
+      - name: Upload build log
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-log-${{ github.run_number }}
+          path: |
+            ${{ env.UNITY_PROJECT_PATH }}/build.log
+            *.log
+          if-no-files-found: ignore
+          retention-days: 7
