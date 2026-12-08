@@ -26,6 +26,7 @@ vẽ bằng code — mở lên là chạy, sau đó thay dần bằng art thật
    | F7 | **Mini-game độ kiếp**: giữ "Tụ Linh" → né lôi theo lane (◀▶) → đột phá cảnh giới |
    | F8 | Bật/tắt Dev HUD (fps · draw call · node · RAM · VFX VRAM · tier) |
    | T | Đổi thời tiết: trời quang → mưa → đom đóm → mưa + đom đóm (overlay màn hình) |
+   | — | Nhặt linh thạch/linh thảo quanh làng (tới gần là tự nhặt) · tracker nhiệm vụ góc trái |
    | Nút "VFX ▶" | Phát lần lượt 18 VFX (12 gốc + 6 biến thể ngũ hành) tại nhân vật |
    | Nút "Chất lượng" | Xoay tier Thấp → Trung → Cao (30/60 fps) |
 
@@ -56,7 +57,8 @@ game/
 │   ├── techniques.json      #   công pháp
 │   ├── items.json           #   vật phẩm / đan dược / pháp bảo
 │   ├── loot_tables.json     #   bảng rơi
-│   └── characters.json      #   template nam (Lâm Vấn Kiếm) & nữ (Tô Linh Chi)
+│   ├── characters.json      #   template nam (Lâm Vấn Kiếm) & nữ (Tô Linh Chi)
+│   └── quests.json          #   nhiệm vụ data-driven (collect / realm / flag + thưởng)
 ├── assets/
 │   ├── tiles/atlas.png      # tileset 22 ô 32×32 (sinh bởi tools/gen_atlas.py)
 │   ├── chars/               # sprite 2 nhân vật 128×256 (4 hướng × idle 2 frame) + normal map:

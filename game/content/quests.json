@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "quests": [
+    {
+      "id": "thu_thap_linh_chi",
+      "name": "Thu thập Linh Chi Thảo",
+      "desc": "Hái 3 nhánh Linh Chi Thảo mọc quanh làng Vân Khê.",
+      "type": "collect",
+      "item": "thao_linh_chi",
+      "count": 3,
+      "reward": { "tu_vi": 300, "items": [{ "id": "tru_khi_dan", "count": 2 }] }
+    },
+    {
+      "id": "tich_luy_linh_thach",
+      "name": "Tích lũy Linh Thạch",
+      "desc": "Thu 6 viên Linh Thạch Hạ Phẩm từ tự nhiên.",
+      "type": "collect",
+      "item": "linh_thach_ha",
+      "count": 6,
+      "reward": { "tu_vi": 200, "items": [] }
+    },
+    {
+      "id": "dot_pha_truc_co",
+      "name": "Đột phá Trúc Cơ",
+      "desc": "Vượt Lôi Kiếp, tiến vào cảnh giới Trúc Cơ.",
+      "type": "realm",
+      "realm": "truc_co",
+      "reward": { "tu_vi": 500, "items": [{ "id": "ngoc_bich_ho", "count": 1 }] }
+    },
+    {
+      "id": "nhan_chung_thien_kiep",
+      "name": "Nhân chứng Thiên Kiếp",
+      "desc": "Sống sót qua một lần Độ Kiếp.",
+      "type": "flag",
+      "flag": "thien_kiep_done",
+      "reward": { "tu_vi": 300, "items": [{ "id": "phu_toc", "count": 3 }] }
+    }
+  ]
+}

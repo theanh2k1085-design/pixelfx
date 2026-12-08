@@ -9,6 +9,8 @@ var sheet: CharacterSheet = null
 var _time_label: Label = null
 var _toast_label: Label = null
 var _toast_timer := 0.0
+var _quest_label: Label = null
+var _quest_accum := 0.0
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -16,6 +18,9 @@ func _ready() -> void:
 	_build_top_bar()
 	_build_dpad()
 	_build_toast()
+	_build_quest_tracker()
+	GameState.quest_completed.connect(func(q):
+		toast("Hoàn thành nhiệm vụ: " + str(q.get("name", ""))))
 
 func setup(p: Player, cam: FreeCamera2D, s: CharacterSheet) -> void:
 	player = p
@@ -30,6 +35,13 @@ func _process(delta: float) -> void:
 		_toast_timer -= delta
 		if _toast_timer <= 0.0 and _toast_label:
 			_toast_label.visible = false
+	_quest_accum += delta
+	if _quest_accum >= 1.0 and _quest_label:
+		_quest_accum = 0.0
+		var lines := PackedStringArray(["— NHIỆM VỤ —"])
+		for q in GameState.active_quests():
+			lines.append("• %s  (%s)" % [str(q.name), str(q.progress)])
+		_quest_label.text = "\n".join(lines)
 
 func toast(msg: String) -> void:
 	if _toast_label == null:
@@ -149,3 +161,11 @@ func _build_toast() -> void:
 	_toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toast_label.visible = false
 	add_child(_toast_label)
+
+func _build_quest_tracker() -> void:
+	_quest_label = Label.new()
+	_quest_label.position = Vector2(12, 62)
+	_quest_label.add_theme_font_size_override("font_size", 10)
+	_quest_label.add_theme_color_override("font_color", Color(1.0, 0.96, 0.85, 0.92))
+	_quest_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_quest_label)

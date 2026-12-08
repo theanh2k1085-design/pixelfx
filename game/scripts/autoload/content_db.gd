@@ -7,6 +7,7 @@ var items := {}
 var techniques := {}
 var loot_tables := {}
 var characters := {}   # template nhân vật (nam/nữ, NPC)
+var quests := {}
 
 func _ready() -> void:
 	_load_table("res://content/realms.json", realms)
@@ -14,8 +15,9 @@ func _ready() -> void:
 	_load_table("res://content/techniques.json", techniques)
 	_load_table("res://content/loot_tables.json", loot_tables)
 	_load_table("res://content/characters.json", characters)
-	print("[ContentDB] realms=%d items=%d techniques=%d loot=%d characters=%d" %
-		[realms.size(), items.size(), techniques.size(), loot_tables.size(), characters.size()])
+	_load_table("res://content/quests.json", quests)
+	print("[ContentDB] realms=%d items=%d techniques=%d loot=%d characters=%d quests=%d" %
+		[realms.size(), items.size(), techniques.size(), loot_tables.size(), characters.size(), quests.size()])
 
 func _load_table(path: String, into: Dictionary) -> void:
 	var text := FileAccess.get_file_as_string(path)
@@ -51,6 +53,9 @@ func technique(id: String) -> Dictionary:
 
 func loot_table(id: String) -> Dictionary:
 	return _get(loot_tables, id, "loot_table")
+
+func quest(id: String) -> Dictionary:
+	return _get(quests, id, "quest")
 
 func _get(table: Dictionary, id: String, kind: String) -> Dictionary:
 	if table.has(id):

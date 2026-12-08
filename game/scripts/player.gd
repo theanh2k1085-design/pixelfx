@@ -16,6 +16,7 @@ var _anim_t := 0.0
 var _frame := 0
 
 func _ready() -> void:
+	add_to_group("player")
 	# Va chạm placeholder — thay bằng CollisionShape thật khi có tilemap va chạm.
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()

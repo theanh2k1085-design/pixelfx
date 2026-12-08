@@ -129,6 +129,7 @@ func _open_breakthrough() -> void:
 func _finish_breakthrough(success: bool) -> void:
 	var c := GameState.active
 	if success:
+		GameState.flags["thien_kiep_done"] = true
 		var r := ContentDB.realm(c.realm_id)
 		var tiers := int(r.get("tiers", 1))
 		if c.realm_tier < tiers:
@@ -150,6 +151,7 @@ func _finish_breakthrough(success: bool) -> void:
 	else:
 		c.tu_vi = maxf(0.0, c.tu_vi * 0.9)
 		hud.toast("Đột phá thất bại — tu vi tổn thất nhẹ.")
+	GameState.check_quests()
 
 # --- Dựng scene ---
 
@@ -175,6 +177,8 @@ func _build_sky() -> void:
 	sky_rect.size = Vector2(640, 360)
 	sky_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(sky_rect)
+	var sun := preload("res://scripts/sun_moon.gd").new()
+	layer.add_child(sun)
 
 func _build_parallax() -> void:
 	var bg := ParallaxBackground.new()
@@ -195,6 +199,21 @@ func _build_parallax() -> void:
 	hills_near.base_y = 240.0
 	hills_near.amplitude = 80.0
 	l2.add_child(hills_near)
+	# mây trôi 2 tầng (design/01 §3.1)
+	var lc1 := ParallaxLayer.new()
+	lc1.motion_scale = Vector2(0.12, 0.04)
+	bg.add_child(lc1)
+	var clouds_far := CloudLayer.new()
+	clouds_far.speed = 5.0
+	clouds_far.cloud_color = Color(1, 1, 1, 0.55)
+	lc1.add_child(clouds_far)
+	var lc2 := ParallaxLayer.new()
+	lc2.motion_scale = Vector2(0.3, 0.08)
+	bg.add_child(lc2)
+	var clouds_near := CloudLayer.new()
+	clouds_near.speed = 11.0
+	clouds_near.cloud_color = Color(1, 1, 1, 0.8)
+	lc2.add_child(clouds_near)
 
 func _build_player() -> void:
 	player = PlayerScript.new()

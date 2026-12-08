@@ -10,6 +10,10 @@ var flags := {}                  # cờ quest/nhân quả: id -> giá trị
 var dirty_chunks := {}           # "chunk:x,y" -> Dictionary state đã đổi
 
 signal active_changed(c: CharacterData)
+signal quest_completed(quest: Dictionary)
+
+var quest_done := {}               # id -> true
+var _check_accum := 0.0
 
 var _autosave_accum := 0.0
 
@@ -22,6 +26,10 @@ func _process(delta: float) -> void:
 	if _autosave_accum >= 300.0:      # autosave 5 phút/lần
 		_autosave_accum = 0.0
 		SaveMgr.save_game("autosave")
+	_check_accum += delta
+	if _check_accum >= 5.0:           # nhiệm vụ kiểm tra định kỳ (loại collect/realm)
+		_check_accum = 0.0
+		check_quests()
 
 func _build_party_from_content() -> void:
 	for id in ContentDB.characters:
@@ -38,6 +46,79 @@ func switch_active() -> void:
 	print("[GameState] Vai chính: %s" % active.display_name)
 	active_changed.emit(active)
 
+# --- Túi đồ (inventory của vai chính) ---
+
+func count_item(id: String) -> int:
+	if active == null:
+		return 0
+	var total := 0
+	for e in active.inventory:
+		if str(e.id) == id:
+			total += int(e.count)
+	return total
+
+func add_item(id: String, n: int) -> void:
+	if active == null or n == 0:
+		return
+	for e in active.inventory:
+		if str(e.id) == id:
+			e.count = int(e.count) + n
+			check_quests()
+			return
+	active.inventory.append({"id": id, "count": n})
+	check_quests()
+
+# --- Nhiệm vụ (data-driven, design/04 §1) ---
+
+func active_quests() -> Array:
+	# trả [{name, progress}] — tối đa 3 cho HUD tracker
+	var out := []
+	for id in ContentDB.quests:
+		if quest_done.has(id):
+			continue
+		var q: Dictionary = ContentDB.quests[id]
+		out.append({"name": str(q.get("name", id)), "progress": _quest_progress(q)})
+		if out.size() >= 3:
+			break
+	return out
+
+func check_quests() -> void:
+	for id in ContentDB.quests:
+		if quest_done.has(id):
+			continue
+		var q: Dictionary = ContentDB.quests[id]
+		if not _quest_ok(q):
+			continue
+		quest_done[id] = true
+		var reward: Dictionary = q.get("reward", {})
+		if active:
+			active.tu_vi += float(reward.get("tu_vi", 0))
+		for it in reward.get("items", []):
+			add_item(str(it.get("id", "")), int(it.get("count", 1)))
+		print("[Quest] Hoàn thành: %s" % str(q.get("name", id)))
+		quest_completed.emit(q)
+
+func _quest_ok(q: Dictionary) -> bool:
+	match str(q.get("type", "")):
+		"collect":
+			return count_item(str(q.get("item", ""))) >= int(q.get("count", 1))
+		"realm":
+			var r := ContentDB.realm(active.realm_id) if active else {}
+			return int(r.get("order", 0)) >= int(ContentDB.realm(str(q.get("realm", ""))).get("order", 0))
+		"flag":
+			return bool(flags.get(str(q.get("flag", "")), false))
+	return false
+
+func _quest_progress(q: Dictionary) -> String:
+	match str(q.get("type", "")):
+		"collect":
+			return "%d/%d" % [count_item(str(q.get("item", ""))), int(q.get("count", 1))]
+		"realm":
+			return ContentDB.realm(str(q.get("realm", ""))).get("name", "")
+		"flag":
+			return "0/1"
+	return ""
+
 # --- Snapshot / hồi phục cho Save (chỉ dữ liệu thuần, không lưu node) ---
 
 func snapshot() -> Dictionary:
@@ -47,6 +128,7 @@ func snapshot() -> Dictionary:
 		"active": active.id if active else "",
 		"party": party.map(func(c): return c.to_dict()),
 		"flags": flags,
+		"quest_done": quest_done,
 		"chunk_state": dirty_chunks,
 	}
 
@@ -54,6 +136,7 @@ func apply(state: Dictionary) -> void:
 	play_time = float(state.get("play_time", 0.0))
 	world_seed = int(state.get("world_seed", world_seed))
 	flags = state.get("flags", {})
+	quest_done = state.get("quest_done", {})
 	dirty_chunks = state.get("chunk_state", {})
 	var rows = state.get("party", [])
 	party.clear()

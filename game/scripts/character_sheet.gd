@@ -135,6 +135,13 @@ func _build_tab_trang_bi() -> Control:
 	_make_row(page, "tb", "bmt", "Bản mệnh pháp bảo")
 	_make_row(page, "tb", "dangdung", "Pháp bảo đang dùng")
 	_make_row(page, "tb", "tui", "Đan dược / Linh thạch")
+	var open_bag := Button.new()
+	open_bag.text = "Mở túi đồ đầy đủ ▸"
+	open_bag.custom_minimum_size = Vector2(200, 44)
+	open_bag.pressed.connect(func():
+		var pop := InventoryPopup.new()
+		get_parent().add_child(pop))
+	page.add_child(open_bag)
 	_make_row(page, "tb", "danhvong", "Danh vọng")
 	_make_row(page, "tb", "thienac", "Thiện – Ác")
 	_make_row(page, "tb", "nhanqua", "Nhân quả")

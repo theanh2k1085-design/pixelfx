@@ -11,6 +11,24 @@ func _initialize() -> void:
 	var techniques := _load("res://content/techniques.json", ["id", "name", "grade", "element", "tiers", "learn"])
 	var loot := _load("res://content/loot_tables.json", ["id", "rolls", "entries"])
 	var characters := _load("res://content/characters.json", ["id", "display_name", "gender", "linh_can", "realm", "base_stats"])
+	var quests := _load("res://content/quests.json", ["id", "name", "desc", "type", "reward"])
+
+	for qid in quests:
+		var q: Dictionary = quests[qid]
+		match str(q.get("type", "")):
+			"collect":
+				_ref(items, str(q.get("item", "")), "item", "quests/%s.item" % qid)
+				if int(q.get("count", 0)) <= 0:
+					_err("quests/%s: count phải > 0" % qid)
+			"realm":
+				_ref(realms, str(q.get("realm", "")), "realm", "quests/%s.realm" % qid)
+			"flag":
+				if str(q.get("flag", "")) == "":
+					_err("quests/%s: thiếu flag" % qid)
+			_:
+				_err("quests/%s: type không hợp lệ '%s'" % [qid, str(q.get("type", ""))])
+		for it in q.get("reward", {}).get("items", []):
+			_ref(items, str(it.get("id", "")), "item", "quests/%s.reward" % qid)
 
 	# --- Tham chiếu chéo ---
 	for cid in characters:
@@ -37,8 +55,8 @@ func _initialize() -> void:
 			_ref(items, str(it.get("id", "")), "item", "realms/%s.breakthrough" % rid)
 
 	if errors == 0:
-		print("✅ Content hợp lệ: %d realms, %d items, %d techniques, %d loot, %d characters" %
-			[realms.size(), items.size(), techniques.size(), loot.size(), characters.size()])
+		print("✅ Content hợp lệ: %d realms, %d items, %d techniques, %d loot, %d characters, %d quests" %
+			[realms.size(), items.size(), techniques.size(), loot.size(), characters.size(), quests.size()])
 		quit(0)
 	else:
 		print("❌ Có %d lỗi dữ liệu — xem log trên." % errors)

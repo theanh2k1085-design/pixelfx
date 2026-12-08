@@ -40,6 +40,22 @@ func _ready() -> void:
 		light.add_to_group("lights")
 		add_child(light)
 
+	_spawn_pickups(cells)
+
+func _spawn_pickups(cells: Array) -> void:
+	# 4 vật phẩm/chunk, tất định theo toạ độ — linh thạch & linh thảo (design/04 §1)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = (hash(coord) * 31 + 7) & 0x7FFFFFFF
+	for i in 4:
+		var tx := rng.randi_range(1, CHUNK_TILES - 2)
+		var ty := rng.randi_range(1, CHUNK_TILES - 2)
+		if BLOCKED.has(cells[ty][tx]):
+			continue
+		var p := Pickup.new()
+		p.setup("linh_thach_ha" if rng.randf() < 0.55 else "thao_linh_chi", 1)
+		p.position = Vector2(tx * TILE + TILE * 0.5, ty * TILE + TILE * 0.5)
+		add_child(p)
+
 # --- Ma trận ô: địa hình + nhà ---
 
 func _build_cells() -> Array:
