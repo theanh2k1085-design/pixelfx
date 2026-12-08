@@ -144,7 +144,7 @@ jobs:
             } > "$HOME/.config/godot/editor_settings-4.4.tres"
             cat "$HOME/.config/godot/editor_settings-4.4.tres"
           fi
-          godot --headless --path game --export-debug "Android" build/tutien-debug.apk > /tmp/export.log 2>&1
+          godot --headless --path game --export-debug "Android" "$PWD/build/tutien-debug.apk" > /tmp/export.log 2>&1
           RC=$?
           tail -n 30 /tmp/export.log
           echo "export rc=$RC"
