@@ -23,6 +23,8 @@ vẽ bằng code — mở lên là chạy, sau đó thay dần bằng art thật
    | TAB | Mở/đóng bản thông tin nhân vật (3 tab) |
    | F5 / F9 | Lưu / Tải `slot1` (JSON ở `user://saves/`) |
    | F1–F4, F6 | Nhảy thời gian: rạng đông → sáng → trưa → chiều tà → đêm |
+   | F7 | Demo chuỗi **đột phá**: trận pháp tụ linh → nổ khí → thăng cấp |
+   | Nút "VFX ▶" | Phát lần lượt 12 VFX (từ repo pixelfx) tại nhân vật |
    | Nút "Chất lượng" | Xoay tier Thấp → Trung → Cao (30/60 fps) |
 
 ## Export Android (APK/AAB)
@@ -53,6 +55,12 @@ game/
 │   ├── items.json           #   vật phẩm / đan dược / pháp bảo
 │   ├── loot_tables.json     #   bảng rơi
 │   └── characters.json      #   template nam (Lâm Vấn Kiếm) & nữ (Tô Linh Chi)
+├── assets/
+│   ├── tiles/atlas.png      # tileset 22 ô 32×32 (sinh bởi tools/gen_atlas.py)
+│   └── vfx/                 # 12 sprite sheet PNG+JSON xuất từ repo pixelfx:
+│                            # rune-circle, magic-circle-cast, mana-burst, portal,
+│                            # spirit-flame, lightning-strike, heal-aoe, level-up,
+│                            # gem-spin, fireflies, rain, sword-slash
 ├── scripts/
 │   ├── main.gd              # dựng scene demo: trời → parallax → chunk → player → camera → HUD
 │   ├── character_data.gd    # Resource nhân vật (UI chỉ bind, không tự tính)
@@ -61,8 +69,12 @@ game/
 │   ├── hills_layer.gd       # đồi parallax (chiều sâu giả lập — design/01 §3.3)
 │   ├── free_camera_2d.gd    # camera cảm ứng: pinch zoom, vuốt, double-tap, pixel snap
 │   ├── motes.gd             # đốm linh khí (CPUParticles2D + budget theo tier)
-│   ├── hud.gd               # D-pad, Sổ/Lưu/Tải/Chất lượng, nhãn giờ
+│   ├── hud.gd               # D-pad, Sổ/Lưu/Tải/Chất lượng/VFX, nhãn giờ
 │   ├── character_sheet.gd   # bản thông tin nhân vật 3 tab (design/02 §3)
+│   ├── tileset_builder.gd   # TileSet runtime từ atlas.png (TileMapLayer, Godot 4.3+)
+│   ├── vfx_sheet.gd         # đọc sheet PNG+JSON kiểu Aseprite từ pixelfx
+│   ├── vfx_player.gd        # phát VFX (loop/one-shot, blend additive cho "khí")
+│   ├── vfx_library.gd       # thư viện VFX nạp LAZY (giữ RAM mobile trong tầm)
 │   ├── gfx.gd               # tiện ích không asset (texture đèn radial…)
 │   └── autoload/            # ContentDB · GameState · SaveMgr · Quality · TimeOfDay · World
 └── tools/validate_content.gd  # check JSON/id — chạy trong CI
@@ -76,6 +88,17 @@ game/
 | `player.gd._draw()` | `SpriteFrames` 64×64 (2 đầu) + normal map `_n` | [design/02 §2](../design/02-character-ui.md) |
 | Đèn placeholder | `PointLight2D` + `texture_normal` | Ngân sách đèn: [design/05](../design/05-performance-android.md) |
 | Hiệu ứng (chưa có) | Sprite sheet từ **pixelfx**: `node tools/render.mjs <id> --sheet` | [design/01 §8](../design/01-art-lighting.md) |
+
+## Sinh lại asset (tái tạo được, không cần phần mềm vẽ)
+
+```bash
+# Tileset: 22 ô pixel art 32×32 -> game/assets/tiles/atlas.png
+python3 game/tools/gen_atlas.py
+
+# VFX: render sprite sheet từ repo pixelfx (chạy ở gốc repo pixelfx)
+node tools/render.mjs arcane/rune-circle --sheet --no-actor --fps 20 --out /tmp/vfxout
+# → copy <name>.png + <name>.json vào game/assets/vfx/
+```
 
 ## Kiểm tra dữ liệu trước khi build
 

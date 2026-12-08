@@ -89,6 +89,23 @@ func _build_top_bar() -> void:
 		toast("Chất lượng: " + Quality.tier_name()))
 	top.add_child(b_q)
 
+	var b_vfx := _make_button("VFX ▶", Vector2(84, 48))
+	b_vfx.pressed.connect(func():
+		var vfx_name := _next_vfx()
+		if player:
+			VfxLibrary.play(player.get_parent(), vfx_name, player.global_position + Vector2(0, -30))
+			toast("VFX: " + VfxLibrary.display_name(vfx_name)))
+	top.add_child(b_vfx)
+
+var _vfx_idx := -1
+
+func _next_vfx() -> String:
+	var names := VfxLibrary.names()
+	if names.is_empty():
+		return ""
+	_vfx_idx = (_vfx_idx + 1) % names.size()
+	return names[_vfx_idx]
+
 func _build_dpad() -> void:
 	var dpad := Control.new()
 	dpad.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)

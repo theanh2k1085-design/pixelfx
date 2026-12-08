@@ -20,6 +20,7 @@ var _world_accum := 0.0
 
 func _ready() -> void:
 	_setup_input()
+	VfxLibrary.discover()
 	_build_sky()
 	_build_parallax()
 	var chunks := Node2D.new()
@@ -71,6 +72,16 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			TimeOfDay.set_hour(17.5)
 		KEY_F6:
 			TimeOfDay.set_hour(21.0)
+		KEY_F7:
+			_breakthrough_demo()
+
+func _breakthrough_demo() -> void:
+	# Demo chuỗi đột phá: trận pháp tụ linh → nổ khí → thăng cấp (design/04 §2.2).
+	hud.toast("Đột phá! Trận pháp tụ linh…")
+	VfxLibrary.play(self, "magic-circle-cast", player.global_position + Vector2(0, -16))
+	await get_tree().create_timer(2.6).timeout
+	VfxLibrary.play(self, "mana-burst", player.global_position + Vector2(0, -40))
+	VfxLibrary.play(self, "level-up", player.global_position + Vector2(0, -90))
 
 # --- Dựng scene ---
 
