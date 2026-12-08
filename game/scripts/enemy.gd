@@ -18,6 +18,7 @@ var _home := Vector2.ZERO
 var _dead := false
 var _respawn_t := 0.0
 var _lod_accum := 0.0
+var _windup := 0.0                 # báo đòn: 0.35s trước khi cắn (thân ánh cam)
 
 static func spawn(parent: Node, enemy_data: Dictionary, pos: Vector2) -> Enemy:
 	var e := Enemy.new()
@@ -70,12 +71,20 @@ func _physics_process(delta: float) -> void:
 		velocity = _wander_dir * speed * 0.45
 	move_and_slide()
 
-	# chạm player gây sát thương (nghỉ 1.2s/lần)
-	if _touch_cd <= 0.0 and to_player.length() < float(data.get("attack_range", 0)) + 12.0:
+	# chạm player gây sát thương — có 0.35s "báo đòn" để người chơi kịp né
+	if _windup > 0.0:
+		_windup -= delta
+		if _windup <= 0.0:
+			_touch_cd = 1.2
+			var dmg0 := float(data.get("touch_damage", 0))
+			if dmg0 > 0.0 and _player != null \
+					and global_position.distance_to(_player.global_position) < float(data.get("attack_range", 0)) + 26.0:
+				GameState.player_take_damage(dmg0)
+	elif _touch_cd <= 0.0 and to_player.length() < float(data.get("attack_range", 0)) + 12.0:
 		var dmg := float(data.get("touch_damage", 0))
 		if dmg > 0.0:
-			_touch_cd = 1.2
-			GameState.player_take_damage(dmg)
+			_windup = 0.35
+			queue_redraw()
 
 func take_damage(n: float, crit := false) -> void:
 	if _dead:
@@ -162,6 +171,8 @@ func _draw() -> void:
 	var s := float(data.get("size", 1.0))
 	if _hit_flash > 0.0:
 		body = body.lerp(Color(1, 1, 1), 0.7)
+	elif _windup > 0.0:
+		body = body.lerp(Color(1.0, 0.62, 0.2), 0.6)   # báo đòn: ánh cam
 	# bóng
 	draw_circle(Vector2(0, 0), 11 * s, Color(0, 0, 0, 0.22))
 	var eid := str(data.get("id", ""))

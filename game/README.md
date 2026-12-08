@@ -44,6 +44,7 @@ JSON nội dung (`content/*.json`, `assets/vfx/*.json`) nằm trong `include_fil
    | E / chạm lò 🔥 | Luyện đan trước nhà (mini-game canh lửa — xem `content/recipes.json`) |
    | R / chạm người nón lá 🛒 | Tiệm buôn trong nhà: mua theo giá items.json, bán ½ giá |
    | — | **Cổng dịch chuyển ✨**: đá rune làng (600,460) ↔ vùng hoang (2112,1712) — chạm khi đứng gần |
+   | — | Sổ tay → **Tu luyện công pháp**: đổi công pháp theo điều kiện cảnh giới + linh căn · quái ánh cam 0.35s = sắp cắn |
    | ⚙ (thanh trên) | Cài đặt: âm lượng · chất lượng · tốc độ ngày · **lưu/tải 3 slot** · xoá save |
    | — | Thanh Khí huyết (đỏ) + Tu vi (xanh) góc trái-trên · **chạm tracker** = nhật ký nhiệm vụ |
    | — | Boss **Yêu Xà Vương** (tím, to 1.6×) chỉ xuất hiện ở vùng hoang cách làng > 1400px — loot riêng |
@@ -119,6 +120,7 @@ game/
 │   ├── pause_menu.gd        # menu tạm dừng (Esc / Back Android)
 │   ├── achievements_popup.gd # sổ thành tựu (nút 🏆)
 │   ├── waypoint.gd          # cổng dịch chuyển làng ↔ vùng hoang (VFX portal)
+│   ├── technique_popup.gd   # chọn/đổi công pháp theo điều kiện learn (passive áp ngay)
 │   ├── breakthrough_minigame.gd  # mini-game độ kiếp (tụ linh + né lôi, F7)
 │   ├── chunk.gd             # chunk 32×32 tile vẽ procedural, tất định theo toạ độ
 │   ├── hills_layer.gd       # đồi parallax (chiều sâu giả lập — design/01 §3.3)

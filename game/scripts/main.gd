@@ -353,20 +353,24 @@ func _build_player() -> void:
 	furnace = AlchemyFurnace.new()
 	furnace.position = Vector2(480, 448)
 	furnace.activated.connect(_open_alchemy)
+	furnace.add_to_group("map_poi")
 	add_child(furnace)
 
 	# thương nhân trong nhà (mua/bán — design/04 §7 buôn bán)
 	merchant = Merchant.new()
 	merchant.position = Vector2(416, 300)
 	merchant.activated.connect(_open_shop)
+	merchant.add_to_group("map_poi")
 	add_child(merchant)
 
 	# cổng dịch chuyển làng ↔ vùng hoang (đi săn boss cho nhanh)
 	var wp_home := Waypoint.new()
 	wp_home.position = Vector2(600, 460)
+	wp_home.add_to_group("map_poi")
 	add_child(wp_home)
 	var wp_wild := Waypoint.new()
 	wp_wild.position = Vector2(2112, 1712)      # vùng hoang: gần khu boss spawn
+	wp_wild.add_to_group("map_poi")
 	add_child(wp_wild)
 	wp_home.target = wp_wild
 	wp_wild.target = wp_home

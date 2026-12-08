@@ -30,6 +30,8 @@ func _draw() -> void:
 		return
 	var origin: Vector2 = player.global_position
 	_dot(HOME, origin, Color8(230, 190, 90), 3.0)                    # làng Vân Khê
+	for poi in get_tree().get_nodes_in_group("map_poi"):
+		_dot(poi.global_position, origin, Color8(150, 220, 255), 3.0)  # đan lô/tiệm/cổng
 	for e in get_tree().get_nodes_in_group("enemies"):
 		_dot(e.global_position, origin, Color8(230, 90, 80), 2.0)     # yêu thú
 	for p in get_tree().get_nodes_in_group("pickups"):

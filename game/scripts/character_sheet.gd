@@ -142,6 +142,13 @@ func _build_tab_trang_bi() -> Control:
 		var pop := InventoryPopup.new()
 		get_parent().add_child(pop))
 	page.add_child(open_bag)
+	var open_tech := Button.new()
+	open_tech.text = "Tu luyện công pháp ▸"
+	open_tech.custom_minimum_size = Vector2(200, 44)
+	open_tech.pressed.connect(func():
+		var pop := TechniquePopup.new()
+		get_parent().add_child(pop))
+	page.add_child(open_tech)
 	_make_row(page, "tb", "danhvong", "Danh vọng")
 	_make_row(page, "tb", "thienac", "Thiện – Ác")
 	_make_row(page, "tb", "nhanqua", "Nhân quả")

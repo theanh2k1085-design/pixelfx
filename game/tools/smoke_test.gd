@@ -33,7 +33,7 @@ func _check_scripts() -> void:
 		"res://scripts/shop_popup.gd",
 		"res://scripts/title_menu.gd", "res://scripts/quest_journal.gd",
 		"res://scripts/pause_menu.gd", "res://scripts/achievements_popup.gd",
-		"res://scripts/waypoint.gd",
+		"res://scripts/waypoint.gd", "res://scripts/technique_popup.gd",
 		"res://scripts/sun_moon.gd", "res://scripts/cloud_layer.gd",
 		"res://scripts/character_sheet.gd", "res://scripts/character_data.gd",
 		"res://scripts/vfx_player.gd", "res://scripts/vfx_library.gd", "res://scripts/vfx_sheet.gd",
