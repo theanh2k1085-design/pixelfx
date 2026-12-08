@@ -74,6 +74,14 @@ jobs:
               fi
             done
           fi
+          # version.txt của templates phải khớp phiên bản godot — lệch thì xoá tải lại
+          if [ -d "$DST" ] && [ -f "$DST/version.txt" ]; then
+            HAVE="$(head -n1 "$DST/version.txt")"
+            case "$HAVE" in
+              "$VER"|"$VER".*) echo "template version OK: $HAVE" ;;
+              *) echo "template version mismatch ($HAVE != $VER) — redownload"; rm -rf "$DST" ;;
+            esac
+          fi
           if [ ! -d "$DST" ]; then
             TAG="$(echo "$VER" | sed 's/\.stable$/-stable/')"
             URL="https://github.com/godotengine/godot/releases/download/${TAG}/Godot_v${TAG}_export_templates.tpz"
@@ -98,9 +106,23 @@ jobs:
       - name: Export APK (debug)
         run: |
           mkdir -p build
-          godot --headless --path game --export-debug "Android" build/tutien-debug.apk
+          set +e
+          godot --headless --path game --export-debug "Android" build/tutien-debug.apk > /tmp/export.log 2>&1
+          RC=$?
+          tail -n 40 /tmp/export.log
+          echo "export rc=$RC"
+          set -e
+          test $RC -eq 0
           ls -la build/
           test -s build/tutien-debug.apk
+
+      - name: Upload export log (khi fail)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: export-log
+          path: /tmp/export.log
+          if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4
         with:
