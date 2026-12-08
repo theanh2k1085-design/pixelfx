@@ -335,6 +335,8 @@ func _build_player() -> void:
 	GameState.player_damaged.connect(func(n):
 		FloatText.spawn(self, player.global_position + Vector2(0, -56), "-" + str(int(n)), Color8(255, 110, 100))
 		camera.shake(3.5, 0.22))
+	Quality.tier_changed.connect(func(msg):
+		hud.toast(msg))
 
 	world_tint = CanvasModulate.new()
 	world_tint.color = Color(1, 1, 1)

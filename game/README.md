@@ -42,7 +42,7 @@ JSON nội dung (`content/*.json`, `assets/vfx/*.json`) nằm trong `include_fil
    | K / nút ⚡ | **Kiếm Quang** — quét diện rộng 210 px theo hướng nhìn (hồi chiêu 6s, sát thương +Linh Lực) |
    | E / chạm lò 🔥 | Luyện đan trước nhà (mini-game canh lửa — xem `content/recipes.json`) |
    | R / chạm người nón lá 🛒 | Tiệm buôn trong nhà: mua theo giá items.json, bán ½ giá |
-   | ⚙ (thanh trên) | Cài đặt: âm lượng · chất lượng · tốc độ ngày · xoá save |
+   | ⚙ (thanh trên) | Cài đặt: âm lượng · chất lượng · tốc độ ngày · **lưu/tải 3 slot** · xoá save |
    | — | Thanh Khí huyết (đỏ) + Tu vi (xanh) góc trái-trên · **chạm tracker** = nhật ký nhiệm vụ |
    | — | Boss **Yêu Xà Vương** (tím, to 1.6×) chỉ xuất hiện ở vùng hoang cách làng > 1400px — loot riêng |
    | — | Minimap góc phải: mũi tên hướng đi, yêu thú (đỏ), vật phẩm (xanh), làng (vàng) |
@@ -156,6 +156,10 @@ python3 game/tools/gen_audio.py
 ```
 
 ## Benchmark hiệu năng (design/05)
+
+- **Chất lượng tự thích ứng**: nếu FPS trung bình < 26 kéo dài, game tự hạ 1 bậc đồ hoạ
+  (tối đa 2 lần/phiên) và hiện toast — chỉnh tay ở ⚙ sẽ reset bộ đếm.
+- **LOD yêu thú**: quái cách > 640 px chỉ suy nghĩ 5 lần/giây và không vẽ lại mỗi frame.
 
 1. Mở `benchmark.tscn` trong editor → **Play Scene** (Ctrl+Shift+F5).
 2. Đứng yên 10 giây: Dev HUD hiện fps/draw/RAM; console log **gợi ý tier** (Thấp/Trung/Cao).

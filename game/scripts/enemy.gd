@@ -17,6 +17,7 @@ var _touch_cd := 0.0
 var _home := Vector2.ZERO
 var _dead := false
 var _respawn_t := 0.0
+var _lod_accum := 0.0
 
 static func spawn(parent: Node, enemy_data: Dictionary, pos: Vector2) -> Enemy:
 	var e := Enemy.new()
@@ -45,6 +46,13 @@ func _physics_process(delta: float) -> void:
 	_touch_cd = maxf(0.0, _touch_cd - delta)
 	if _player == null:
 		return
+	# LOD: quái ở xa (>640px) chỉ suy nghĩ 5 lần/giây — tiết kiệm CPU cho máy yếu
+	var far := global_position.distance_to(_player.global_position) > 640.0
+	if far:
+		_lod_accum += delta
+		if _lod_accum < 0.2:
+			return
+		_lod_accum = 0.0
 	var to_player := _player.global_position - global_position
 	var aggro := float(data.get("aggro_range", 200))
 	var speed := float(data.get("speed", 70))
@@ -136,7 +144,10 @@ func _process(delta: float) -> void:
 			_respawn()
 		return
 	_hit_flash = maxf(0.0, _hit_flash - delta)
-	queue_redraw()
+	# chỉ vẽ lại khi cần: trúng đòn / ở gần (đuôi xà uốn theo thời gian) — quái xa đỡ tốn fill-rate
+	if _hit_flash > 0.0 or _player == null \
+			or global_position.distance_to(_player.global_position) < 420.0:
+		queue_redraw()
 
 func _draw() -> void:
 	var body := Color8(int(data.get("body", [82, 42, 62])[0]),
