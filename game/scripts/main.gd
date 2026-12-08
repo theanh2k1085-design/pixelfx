@@ -175,6 +175,7 @@ func _apply_weather() -> void:
 		add_child(_weather)
 	_weather.set_weather(_weather_mode == 1 or _weather_mode == 3,
 		_weather_mode == 2 or _weather_mode == 3)
+	Sfx.raining = _weather_mode == 1 or _weather_mode == 3
 
 func _open_breakthrough() -> void:
 	# Mini-game độ kiếp (giữ tụ linh → né lôi) — design/04 §2.2.

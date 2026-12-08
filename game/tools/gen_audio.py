@@ -97,6 +97,52 @@ def main() -> None:
     write_wav("faint",    mix(sweep(420, 170, 0.42, 0.40, 2.2), noise(0.42, 0.10, 4, 0.15)))
     write_wav("thunder",  mix(noise(0.55, 0.55, 3.2, 0.12), sine(55, 0.55, 0.60, 3.5)))
     write_wav("craft",    seq(sine(880, 0.10, 0.35, 5), sine(1047, 0.16, 0.35, 4), gap=0.01))
+    # --- vòng lặp môi trường (loop 3s, biên độ ổn định để nối tiếp êm) ---
+    write_wav("rain_loop",  _rain_loop(3.0))
+    write_wav("night_loop", _night_loop(3.0))
+    write_wav("wind_loop",  _wind_loop(3.0))
+
+
+def _rain_loop(dur: float) -> array:
+    n = int(SR * dur)
+    out = array("h")
+    prev = 0.0
+    for i in range(n):
+        t = i / SR
+        prev += 0.06 * (random.uniform(-1, 1) - prev)          # nền mưa xào xạc
+        swell = 0.8 + 0.2 * math.sin(2 * math.pi * t / dur)     # nhịp lên xuống êm
+        out.append(int(32767 * 0.34 * swell * prev))
+    return out
+
+
+def _night_loop(dur: float) -> array:
+    n = int(SR * dur)
+    out = array("h", [0] * n)
+    # dế kêu: 3 chùm mỗi giây, mỗi chùm ~60ms tần số 4200 Hz
+    for k in range(int(dur * 3)):
+        start = int((k / 3.0 + 0.05 * math.sin(k * 1.7)) * SR)
+        for j in range(int(SR * 0.06)):
+            idx = (start + j) % n                       # vòng lại = loop mượt
+            e = 0.16 * math.exp(-6.0 * j / (SR * 0.06))
+            out[idx] = max(-32767, min(32767, out[idx] + int(32767 * e * math.sin(2 * math.pi * 4200 * j / SR))))
+    # nền đêm nhẹ
+    prev = 0.0
+    for i in range(n):
+        prev += 0.02 * (random.uniform(-1, 1) - prev)
+        out[i] = max(-32767, min(32767, out[i] + int(32767 * 0.05 * prev)))
+    return out
+
+
+def _wind_loop(dur: float) -> array:
+    n = int(SR * dur)
+    out = array("h")
+    prev = 0.0
+    for i in range(n):
+        t = i / SR
+        prev += 0.03 * (random.uniform(-1, 1) - prev)          # gió trầm
+        swell = 0.55 + 0.45 * math.sin(2 * math.pi * t / dur)
+        out.append(int(32767 * 0.3 * swell * prev))
+    return out
 
 
 if __name__ == "__main__":

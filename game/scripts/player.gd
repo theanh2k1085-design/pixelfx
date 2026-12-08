@@ -92,12 +92,14 @@ func facing_dir() -> Vector2:
 	return Vector2.DOWN
 
 func _roll_crit(power: float) -> Array:
-	# trả về [số, có_chí_mạng] — crit_rate/crit_dmg từ stats (đan dược, trang bị)
+	# trả về [số, có_chí_mạng] — crit_rate/crit_dmg từ stats + passive công pháp
 	var rate := 0.05
 	var dmg := 1.6
 	if GameState.active:
 		rate += float(GameState.active.stats.get("crit_rate", 0.0))
 		dmg += float(GameState.active.stats.get("crit_dmg", 0.0))
+	rate += GameState.technique_passive("crit_rate")
+	dmg += GameState.technique_passive("crit_dmg")
 	if randf() < rate:
 		return [power * dmg, true]
 	return [power, false]
@@ -110,6 +112,7 @@ func attack() -> void:
 	var power := 22.0
 	if GameState.active:
 		power += float(GameState.active.stats.get("the_phach", 0)) * 0.02
+	power *= 1.0 + GameState.technique_passive("sat_thuong")     # passive công pháp
 	var roll := _roll_crit(power)
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var to: Vector2 = e.global_position - global_position
@@ -120,7 +123,8 @@ func attack() -> void:
 func skill() -> bool:
 	if skill_cd > 0.0:
 		return false
-	skill_cd = SKILL_CD
+	# passive công pháp: Lôi Vân Tam Thức rút ngắn hồi chiêu (toc_do_ngu_kiem)
+	skill_cd = SKILL_CD * clampf(1.0 - GameState.technique_passive("toc_do_ngu_kiem"), 0.5, 1.0)
 	var dir := facing_dir()
 	Sfx.play("slash", -2.0, 0.12)
 	get_tree().call_group("camera", "shake", 3.0, 0.22)
@@ -129,6 +133,8 @@ func skill() -> bool:
 	var power := 35.0
 	if GameState.active:
 		power += float(GameState.active.stats.get("linh_luc", 0)) * 0.05
+	power *= 1.0 + GameState.technique_passive("sat_thuong") \
+		+ GameState.technique_passive("linh_luc_max")             # Thủy Mộc Thanh Y
 	var roll := _roll_crit(power)
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var to: Vector2 = e.global_position - global_position

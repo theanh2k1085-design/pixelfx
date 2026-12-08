@@ -12,6 +12,7 @@ var linh_can := {}                     # {chinh, phu, di, di_rate}
 var realm_id := "pham_nhan"
 var realm_tier := 1
 var technique_id := ""                 # công pháp đang tu (content/techniques.json)
+var technique_tier := 1                # tầng công pháp (passives per_tier)
 var tu_vi := 0.0                       # điểm tu vi trong cảnh giới hiện tại
 var stats := {}                        # linh_luc, linh_luc_max, khi_huyet, the_phach, than_thuc...
 var inventory := []                    # [{id, count}]
@@ -40,7 +41,7 @@ func to_dict() -> Dictionary:
 		"id": id, "display_name": display_name, "dao_hieu": dao_hieu,
 		"gender": gender, "faction": faction, "linh_can": linh_can,
 		"realm": {"id": realm_id, "tier": realm_tier}, "tu_vi": tu_vi,
-		"technique": technique_id,
+		"technique": technique_id, "technique_tier": technique_tier,
 		"base_stats": stats, "start_items": inventory.map(func(e): return e.id),
 		"inventory": inventory.map(func(e): return {"id": str(e.id), "count": int(e.count)}),
 		"pos": [position.x, position.y],
@@ -59,6 +60,7 @@ func from_dict(d: Dictionary) -> void:
 	realm_id = built.realm_id
 	realm_tier = built.realm_tier
 	technique_id = built.technique_id
+	technique_tier = int(d.get("technique_tier", 1))
 	tu_vi = built.tu_vi
 	stats = built.stats
 	inventory = built.inventory

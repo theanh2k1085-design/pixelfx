@@ -64,6 +64,16 @@ func count_item(id: String) -> int:
 			total += int(e.count)
 	return total
 
+## Bonus thụ động từ công pháp (techniques.json passives: stat × per_tier × tầng).
+func technique_passive(stat: String) -> float:
+	if active == null or active.technique_id == "":
+		return 0.0
+	var t := ContentDB.technique(active.technique_id)
+	for p in t.get("passives", []):
+		if str(p.get("stat", "")) == stat:
+			return float(p.get("per_tier", 0.0)) * active.technique_tier
+	return 0.0
+
 ## Túi đồ dạng map {id: count} cho UI (inventory gốc là mảng [{id, count}]).
 func inventory_map() -> Dictionary:
 	var out := {}

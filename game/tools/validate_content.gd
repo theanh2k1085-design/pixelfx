@@ -86,6 +86,9 @@ func _initialize() -> void:
 	for tid in techniques:
 		var t: Dictionary = techniques[tid]
 		_ref(realms, str(t.get("learn", {}).get("realm", "")), "realm", "techniques/%s.learn.realm" % tid)
+		for p in t.get("passives", []):
+			if not p.has("stat") or not p.has("per_tier"):
+				_err("techniques/%s: passive thiếu stat/per_tier" % tid)
 	for lid in loot:
 		var l: Dictionary = loot[lid]
 		var rolls = l.get("rolls", [1, 1])

@@ -49,6 +49,7 @@ JSON nội dung (`content/*.json`, `assets/vfx/*.json`) nằm trong `include_fil
    | — | **Đêm**: quái aggro +35% · **Mưa**: tu vi thấm dần (+0.35/s) · **Autosave** mỗi 60s (slot auto) |
    | — | Chí mạng 5% cơ bản (×1.6) — tăng qua `crit_rate`/`crit_dmg` trong effects; số cam + "!" là crit |
    | 🏆 (thanh trên) | Sổ thành tựu: hạ quái / nhặt đồ / lên cảnh giới / làm nhiệm vụ → mở khoá + thưởng |
+   | — | **Âm môi trường**: mưa / dế đêm / gió theo thời tiết & giờ · **công pháp** có passive thật (rút chiêu, +sát thương) |
    | — | Minimap góc phải: mũi tên hướng đi, yêu thú (đỏ), vật phẩm (xanh), làng (vàng) |
    | — | Nhặt linh thạch/linh thảo quanh làng (tới gần là tự nhặt) · tracker nhiệm vụ góc trái |
    | Nút "VFX ▶" | Phát lần lượt 18 VFX (12 gốc + 6 biến thể ngũ hành) tại nhân vật |
