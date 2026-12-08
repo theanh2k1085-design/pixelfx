@@ -1,0 +1,506 @@
+# CHƯƠNG 4 — THAM CHIẾU CODE (bộ source thật trong repo)
+
+> **Vị trí source:** `tutien/unity-project/Assets/_Project/Scripts/` (45 file C# + 1 shader, namespace `TuTien`)
+> và `tutien/unity-project/Assets/_Project/Editor/` (2 file, namespace `TuTien.EditorTools`).
+>
+> File này là **bản đồ API** + giải thích các quyết định thiết kế trong code. Để đọc code đầy đủ,
+> mở trực tiếp file — không có đoạn `...` nào trong repo.
+
+```
+Scripts/                              45 file + 1 shader
+├─ Core/ (7)        GameEnums · GameEvents · EventBus · ElementRules · GameBalance
+│                   GameManager · DebugConsole
+├─ Data/ (5)        RealmSO · SpiritRootSO · ItemSO · ManualSO · RecipeSO
+├─ Cultivation/ (3) CultivationBalance · CultivationManager · TribulationStateMachine
+├─ Combat/ (5)      CharacterStats · FlyingSwordController · EnemyAI · LootDropper · AutoBattleController
+├─ Player/ (2)      PlayerController · PlayerStatusEffects
+├─ Input/ (1)       VirtualJoystick
+├─ Inventory/ (1)   InventorySystem
+├─ Alchemy/ (1)     AlchemySystem
+├─ Economy/ (1)     ShopSystem
+├─ UI/ (11)         HudController · SafeAreaHandler · FloatingTextPool · OfflineReportPanel
+│                   TribulationHud · InventoryPanelUI · AlchemyPanelUI · SettingsPanelUI
+│                   ToastUI · ScreenFader · ShopPanelUI
+├─ Effects/ (4)     ObjectPooler · UnityFxLoader · FxSpawner · CameraShaker
+├─ World/ (2)       HerbPickup · ScenePortal
+├─ Save/ (1)        SaveManager
+└─ (root) (1)       GameBootstrap
+
+Editor/ (3)          RealmTableImporter · TuTienValidators · ContentSeeder
+```
+
+Đếm trên đĩa: **45 file `.cs`** (11 UI, 2 World, cộng `GameBootstrap.cs` ở gốc `Scripts/`,
+và shader `HitFlash2D.shader` trong `Effects/`). Editor có 3 file (thêm `ContentSeeder`).
+
+---
+
+## 4.1. Sáu script cốt lõi (yêu cầu của đề bài)
+
+### 4.1.1. `Data/RealmSO.cs` — định nghĩa cảnh giới
+
+**Trách nhiệm:** một asset = một đại cảnh giới. Chứa **mọi** số liệu của các bậc con (không chỉ 1 bậc),
+vì vậy chỉ cần đúng 10 asset cho toàn bộ 42 bậc.
+
+```csharp
+[CreateAssetMenu(fileName = "Realm_", menuName = "Tu Tiên/Realm")]
+public class RealmSO : ScriptableObject
+{
+    public int realmIndex;                    // 0..9
+    public string displayName;
+    public Color uiColor;
+    public List<SubStage> subStages;          // 1 (Phàm Nhân) / 9 (Luyện Khí) / 4 (còn lại)
+    public int flyingSwordCount;              // 0,1,3,6,9
+    public int lifespanYears;
+
+    [Serializable]
+    public class SubStage
+    {
+        public string name;                   // "Tầng 1" … "Sơ kỳ"
+        public float requiredCultivation;     // để RỜI bậc này
+        public float maxHealth, maxSpirit, attack, defense;
+        public float moveSpeed, critChance, critDamage, divineSense;
+        public bool isMajorGate;              // true ở bậc ĐẦU của realm (trừ Luyện Khí)
+        public TribulationType tribulation;   // KhongCo / TamCuu / LucCuu / CuuCuu
+        public float baseSuccessRate;         // 0.90 → 0.36
+        public bool requiresMentalDemon;      // true từ Nguyên Anh
+    }
+
+    public SubStage GetSubStage(int index);  // có kẹp biên — save cũ không crash
+    public List<string> Validate();          // kiểm tra số bậc, thứ tự tăng dần, ải lớn có kiếp
+}
+```
+
+**Quyết định thiết kế:**
+- `SubStage` là **class lồng Serializable**, không phải SO riêng ⇒ không có 42 file lẻ trong project,
+  kéo 10 asset là xong, import CSV một phát.
+- `GetSubStage` **kẹp biên** thay vì ném `IndexOutOfRangeException` — vì người chơi có save cũ
+  khi bạn thêm realm mới, game phải "sống sót" chứ không crash.
+- `Validate()` gọi được từ Editor (menu) và từ `GameBalance.ValidateAll`.
+
+### 4.1.2. `Combat/CharacterStats.cs` — chỉ số động với StatModifier
+
+**Trách nhiệm:** base chỉ số theo cảnh giới + modifier từ trang bị/buff + máu/linh lực runtime.
+
+```csharp
+public class CharacterStats : MonoBehaviour, IDamageable
+{
+    // 10 chỉ số: MaxHealth, MaxSpirit, Attack, Defense, MoveSpeed,
+    //            CritChance, CritDamage, DivineSense, DamageReduction, Lifesteal
+
+    public float GetStat(StatType type);          // đọc chỉ số cuối (rẻ)
+    public StatSnapshot Snapshot();               // chụp 1 lần cho UI
+    public void ApplyStage(int stage, RealmSO.SubStage sub, SpiritElement el);
+    public void AddModifier(StatModifier m);
+    public void RemoveModifiersFrom(object source);   // gỡ trang bị/buff theo nguồn
+    public void Recalculate(bool resetResources);     // 0 cấp phát (mảng cache dùng lại)
+    public void TakeDamage(in DamageInfo info);       // IDamageable
+}
+```
+
+**Thứ tự tính (quan trọng — ghi nhớ để debug):**
+
+```
+Base       = RealmSO.SubStage + innate (đan dược hậu thiên)
+Flat       = Σ modifier Flat
+Percent    = Σ modifier Percent          (cộng dồn: +10% +15% = +25%)
+Override   = nếu có, thay toàn bộ
+Final      = Override ?? (Base + Flat) × (1 + Percent)
+```
+
+**Vì sao `Recalculate` không cấp phát:** mọi mảng (`_baseCache`, `_flatCache`, `_percentCache`,
+`_overrideCache`) là field khởi tạo sẵn. Người chơi thay trang bị 20 lần/phút × 20 quái = 0 GC.
+
+**Công thức giảm thương:**
+
+```
+Damage = Amount × 100/(100 + DEF) × (1 − DamageReduction)
+```
+
+- DEF 0 ⇒ 100%; DEF 100 ⇒ 50%; DEF 300 ⇒ 25% — **không bao giờ về 0**, không cần "DEF cap".
+- Sát thương lôi kiếp **xuyên 35% giáp** (`DamageInfo.SourceTag == "tribulation"`) — thiên uy không cản nổi.
+
+### 4.1.3. `Cultivation/CultivationManager.cs` — tu luyện, offline, đột phá
+
+**Trách nhiệm:** tick tu vi, tính offline, kiểm tra điều kiện đột phá, chuyển sang độ kiếp.
+
+```csharp
+public class CultivationManager : MonoBehaviour
+{
+    public int GlobalStage { get; }
+    public float CurrentCultivation { get; }
+    public float RequiredCultivation { get; }         // từ SubStage hiện tại
+    public SpiritRootSnapshot SpiritRoot { get; }
+    public bool IsTribulationActive { get; }
+
+    public void InitializeFromSave();                  // bốc linh căn nếu new game, nạp offline
+    public float ComputeGainPerSecond();               // Base × Root × Manual × Density × State
+    public void SetMeditating(bool value);
+    public void SetDensity(SpiritDensity d);
+    public void SetManualMultiplier(float m);
+    public bool TryBreakthrough();                     // ải nhỏ: xác suất; ải lớn: mở độ kiếp
+    public void ApplyStageUp();                        // +1 bậc, trừ tu vi, gán chỉ số, FX
+    public void OnTribulationFinished(bool success, bool major);
+    public void AddCultivation(float amount);          // từ đan dược/nhiệm vụ
+    public CultivationState Capture();                 // cho SaveManager
+    public void Restore(CultivationState state);
+    public void MarkOfflineStart();                    // GameManager gọi khi pause
+    public void ApplyOfflineProgressOnResume();
+}
+```
+
+**Ba chi tiết dễ sai (đã xử lý trong code):**
+
+1. **Không cộng tu vi khi đã đầy** — chờ người chơi bấm Đột Phá. Nếu cộng tràn, người chơi
+   để qua đêm sẽ "nhảy" 5 bậc một lúc, mất cảm giác.
+2. **Offline tràn bậc tối đa 3 lần** — phần dư **không mất**, dồn bậc kế; nhưng chặn 3 để không
+   "bế quan 1 năm" trong 1 sự kiện.
+3. **`UpdateDisplay` có throttle**: chỉ phát event khi tiến độ đổi ≥ 0.2% hoặc gọi `force`. Nếu phát
+   mỗi frame, TMP rebuild mesh 60 lần/giây ⇒ nóng máy.
+
+### 4.1.4. `Combat/FlyingSwordController.cs` — phi kiếm tự đánh
+
+```csharp
+public class FlyingSwordController : MonoBehaviour
+{
+    public int SwordCount { get; }
+    public void SetSwordCount(int total);              // tạo/huỷ visual, dàn góc ban đầu
+    public void SetBonusSwords(int bonus);             // từ trang bị
+    public void OnRealmChanged(RealmSO realm, int bonusFromEquipment = 0);
+}
+```
+
+**Vòng đời 1 thanh kiếm:**
+
+```
+ StateOrbit ──── có mục tiêu trong 4.5 unit ────► StateDashing
+   (elip nghiêng, 110°/s)                          (16 u/s, hướng xuyên qua 2.2 unit)
+     ▲                                                    │
+     │          về quỹ đạo                              │ cách mục tiêu < 0.65
+     └──────── StateReturning ◄── bay hết đà ───────────┘ ⇒ gây DMG 1 lần
+                    (10 u/s)
+```
+
+**Điểm tối ưu:**
+- `Physics2D.OverlapCircleNonAlloc` + buffer static 24 phần tử ⇒ quét 0 cấp phát.
+- Quét mỗi 0.15s, không mỗi frame.
+- `TrailRenderer.Clear()` khi về quỹ đạo — tránh vệt dài vô tận.
+- Sát thương tính **một lần** khi `dist < 0.65`, cờ `HasDealtDamage` chống tick nhiều.
+
+**Khi độ kiếp:** `UpdateOrbitOnly()` — kiếm co vào bán kính 0.6×, không đánh (nhập kiếm trận hộ thân).
+Đây là chi tiết "kể chuyện bằng cơ chế": người chơi *thấy* kiếm bảo vệ mình, không cần lời thoại.
+
+### 4.1.5. `Effects/ObjectPooler.cs` — tái sử dụng object
+
+```csharp
+public class ObjectPooler : MonoBehaviour
+{
+    public GameObject Spawn(GameObject prefab, Vector3 pos, Quaternion rot, bool activate = true);
+    public void Despawn(GameObject go);                // gọi IPoolable.OnDespawn() trước
+    public void DespawnAfter(GameObject go, float s);
+    public void ClearAll();
+}
+```
+
+**Nguyên lý và các bẫy đã xử lý:**
+
+| Bẫy | Cách xử lý trong code |
+|---|---|
+| Prefab bị destroy bên ngoài ⇒ queue chứa null | `while (q.Count > 0 && go == null) go = q.Dequeue();` |
+| Quên reset trail/rigidbody khi tái dùng | `IPoolable.OnDespawn()` — mỗi prefab tự reset |
+| Pool phình vô hạn khi game nặng | `maxRetainedPerPrefab = 32`, vượt thì `Destroy` |
+| Lần đầu combat bị giật do Instantiate | `prewarm` trong `Start()` — cấp phát lúc load scene |
+| Object nằm rải rác gốc Hierarchy | Container `Pool_<prefab>` cho gọn |
+
+**Dùng trong game:** `FxSpawner` dùng `UnityFxLoader` (sprite sheet) chứ không dùng pool —
+vì hiệu ứng pixelfx tự huỷ sau khi chạy xong, tần suất thấp hơn đạn. Đạn quái
+(`EnemyProjectile`) và phi kiếm visual là khách hàng chính của pool.
+
+### 4.1.6. `Save/SaveManager.cs` — lưu/tải an toàn
+
+```csharp
+public class SaveManager : MonoBehaviour
+{
+    public SaveData Current { get; }
+    public void SaveGame(SaveReason reason);        // Manual/Auto/Breakthrough/AppPause/AppQuit
+    public void LoadGame();                          // thử save chính → .bak → save mới
+    public void DeleteSave();
+    public SettingsState Settings { get; }
+    public void SetSettings(SettingsState s);
+}
+```
+
+**Bố cục file** (kèm `debugPlainJson` cho Editor):
+
+```
+[4B "TT01"] [1B version] [4B payloadLength] [N byte AES(JSON)] [32B SHA-256]
+```
+
+**Bảo mật 4 lớp:** magic → AES-CBC (PBKDF2 50k vòng, salt riêng) → SHA-256 checksum → atomic write + .bak.
+
+**Giới hạn cần biết (ghi thẳng trong code):** đây là chống "hack đồ" đơn giản cho game offline 1 người,
+**không** phải bảo mật tuyệt đối. Nếu game có leaderboard/PvP, dữ liệu quan trọng phải xác thực server-side.
+
+---
+
+## 4.2. Nhóm Core
+
+### `Core/GameEnums.cs`
+
+| Enum | Giá trị | Dùng ở |
+|---|---|---|
+| `SpiritElement` | None, Kim…Thổ, Lôi, Băng, Phong, Ám, Quang | linh căn, sát thương, UI |
+| `SpiritRootQuality` | Phep→Thien | bốc linh căn, hệ số tu luyện |
+| `ItemQuality` | Pham→Tien (7) | màu item, phẩm đan |
+| `ItemCategory` | DanDuoc…LinhThach | lọc túi, logic dùng |
+| `StatType` | 10 chỉ số | mọi hệ thống |
+| `ModifierKind` | Flat / Percent / Override | trang bị, buff |
+| `SpiritDensity` | NhieuMaKhi…TienThien | tu luyện |
+| `TribulationType` | KhongCo / TamCuu(3) / LucCuu(6) / CuuCuu(9) | độ kiếp |
+| `ConsumableKind` | HealHealth…BreakthroughPill | đan dược |
+
+### `Core/EventBus.cs` + `Core/GameEvents.cs`
+
+**Danh sách sự kiện đầy đủ:**
+
+| Sự kiện | Payload | Ai phát | Ai nghe |
+|---|---|---|---|
+| `StatsChanged` | `StatSnapshot` | CharacterStats | HudController |
+| `CultivationChanged` | `CultivationSnapshot` | CultivationManager | HudController |
+| `StageChanged` | (int, int) | CultivationManager | Hud, FX |
+| `BreakthroughResolved` | `BreakthroughResult` | CultivationManager | Popup |
+| `TribulationPhaseChanged` | `TribulationPhase` | TribulationStateMachine | TribulationHud |
+| `TribulationStarted` | `TribulationInfo` | TribulationStateMachine | TribulationHud |
+| `TribulationBoltStruck` | int | TribulationStateMachine | TribulationHud, CameraShaker |
+| `TribulationEnded` | (bool, string) | TribulationStateMachine | TribulationHud |
+| `DamageDealt` | `DamageInfo` | CharacterStats | FloatingText, VFX |
+| `EnemyKilled` | `EnemyKilledInfo` | EnemyAI | LootDropper |
+| `PlayerDied` | Object | CharacterStats | UI hồi sinh |
+| `PlayerDebuffChanged` | (string, float) | PlayerStatusEffects | HUD debuff icon |
+| `ItemAdded/Removed` | (string, int) | InventorySystem | Toast, túi |
+| `AlchemyCompleted` | `AlchemyResult` | AlchemySystem | Popup luyện đan |
+| `SpiritStoneChanged` | int | InventorySystem | HUD |
+| `SpiritRootAssigned` | `SpiritRootSnapshot` | CultivationManager | Màn tái sinh |
+| `OfflineReportReady` | `OfflineReport` | CultivationManager | OfflineReportPanel |
+| `Toast` | string | nhiều nơi | Toast UI |
+| `SaveCompleted` | — | SaveManager | Icon "đang lưu" |
+
+**Mẫu dùng đúng (bắt buộc cặp):**
+
+```csharp
+private void OnEnable()  => EventBus.DamageDealt += OnDamage;
+private void OnDisable() => EventBus.DamageDealt -= OnDamage;
+```
+
+### `Core/ElementRules.cs`
+
+| Hàm | Trả về |
+|---|---|
+| `IsCounterStrong(atk, def)` | Kim→Mộc→Thổ→Thủy→Hỏa→Kim |
+| `ElementDamageMultiplier(atk, def)` | 1.25 / 0.80 / 1.00 |
+| `UiColor(e)` | Color theo hệ |
+| `DisplayName(e)` | "Kim", "Lôi"… |
+| `QualityColors.Get(q)` | Màu 7 phẩm |
+
+### `Core/GameBalance.cs`
+
+Registry trung tâm. `Resources/Data/GameBalance.asset`.
+- `GetItem(id)` / `GetManual(id)` / `GetRecipe(id)` — Dictionary dựng 1 lần.
+- `ResolveStage(globalStage, out realm, out subIndex)` — **một chỗ duy nhất** giải mã 1..42 → SubStage.
+  `CultivationManager` và `CharacterStats` đều gọi vào đây ⇒ không thể lệch logic.
+- `TotalStages`, `FirstStageOfRealm`, `TotalCultivationTo` — cho UI bảng cảnh giới.
+- `ValidateAll(list)` — gọi từ Editor menu.
+
+### `Core/GameManager.cs`
+
+- Singleton `DontDestroyOnLoad`, `[DefaultExecutionOrder(-1000)]` để chạy trước mọi thứ.
+- `Start()`: `LoadGame()` → `cultivation.InitializeFromSave()` → `inventory.InitializeFromSave()`.
+- Chính sách FPS: 60 khi combat, 30 khi idle 20s không input.
+- `OnApplicationPause(true)`: lưu + `MarkOfflineStart()` + `Time.timeScale = 0`.
+- `OnApplicationPause(false)`: `timeScale = 1` + `ApplyOfflineProgressOnResume()`.
+
+---
+
+## 4.3. Nhóm Data
+
+| File | Tạo bằng menu | Field chính | Dùng ở |
+|---|---|---|---|
+| `RealmSO` | Create ▸ Tu Tiên ▸ Realm | subStages, flyingSwordCount | CultivationManager, CharacterStats |
+| `SpiritRootSO` | … Spirit Root | quality, elements, dropWeight | `Roll(seed)` — deterministic |
+| `ItemSO` | … Item | itemId, category, consumable/equipment | InventorySystem |
+| `ManualSO` | … Cultivation Manual | cultivationMultiplier, skill, passives | InventorySystem.EquipManual |
+| `RecipeSO` | … Alchemy Recipe | ingredients (Quân/Thần/Tá), output | AlchemySystem |
+
+**`SpiritRootSO.Roll(seed)` — 3 bước:**
+1. `new System.Random(seed)` → chọn phẩm chất theo trọng số 12/30/33/20/5.
+2. Fisher–Yates bốc hệ không trùng từ 5 hệ cơ bản.
+3. 30% nếu là Thiên Linh Căn ⇒ đổi thành hệ biến dị (Lôi/Băng/Phong/Ám/Quang), hệ số ×3.0.
+
+Vì deterministic theo seed, save chỉ cần lưu **1 số int** thay vì cả struct linh căn — nhưng code
+vẫn lưu cả struct để đề phòng bạn đổi bảng tỉ lệ (bug "linh căn đổi sau update" là bug đáng sợ nhất
+trong game gacha/tu tiên).
+
+---
+
+## 4.4. Nhóm Player / Input / Stats
+
+### `PlayerController.cs`
+
+| API | Dùng khi |
+|---|---|
+| `ToggleMeditation()` | OnClick nút Tĩnh Tọa |
+| `Interact()` | OnClick nút Tương Tác (nút tự đổi theo vật gần nhất) |
+| `SetControlLocked(bool)` | Độ kiếp / hội thoại / cutscene |
+| `PlayAttack()` | Kỹ năng chém (trigger Animator) |
+| `Teleport(pos)` | Load save |
+| `HasMoveInput` | GameManager dùng để phát hiện input (hạ FPS khi idle) |
+
+`IInteractable` interface cho linh thảo / rương / NPC.
+
+### `PlayerStatusEffects.cs`
+
+Lưu: Đạo Tâm (0..1), Đạo Thương (giây còn lại), trận pháp dẫn lôi, số pháp bảo hộ thân,
+số đan Phá Cảnh. `CultivationMultiplier` = 1 +0.2 (trận) −0.3 (Đạo Thương).
+Singleton tự `EnsureExists()` — GameManager có thể gọi để chắc chắn có.
+
+### `VirtualJoystick.cs`
+
+`IPointerDownHandler/IDragHandler/IPointerUpHandler`, `pointerId` filter, deadzone 15%,
+floating mode. `Input` property trả `Vector2` mỗi frame cho `PlayerController`.
+
+---
+
+## 4.5. Nhóm Inventory / Alchemy
+
+### `InventorySystem.cs`
+
+| API | Ghi chú |
+|---|---|
+| `AddItem(id, count, silent)` | trả **số thực thêm** (có thể < count khi đầy) |
+| `RemoveItem(id, count)` | false nếu không đủ — **không bao giờ âm** |
+| `CountItem(id)` | — |
+| `CountsById()` | Dictionary cho `RecipeSO.CanCraft` |
+| `UseItem(slotIndex)` | đan dược → tác dụng tức thời |
+| `EquipWeapon(slot)` / `EquipManual(slot)` | gỡ modifier cũ + áp mới |
+| `AddSpiritStones / SpendSpiritStones` | — |
+| `Capture() / Restore()` | save |
+
+### `AlchemySystem.cs`
+
+| API | Ghi chú |
+|---|---|
+| `CanBrew(recipe, out reason)` | lý do tiếng Việt để hiện toast |
+| `StartBrew(recipe)` | trừ nguyên liệu **ngay**, chạy coroutine |
+| `CaptureNow()` | người chơi bấm Ngưng Đan |
+| `FireBar01` / `PerfectMoment` / `PerfectWindow01` | cho UI vẽ thanh |
+| `ExpToNextLevel(level)` | `⌊100 × level^1.6⌋` |
+
+---
+
+## 4.6. Nhóm UI
+
+| File | Việc | Ghi chú tối ưu |
+|---|---|---|
+| `HudController` | HP/MP/Tu vi/cảnh giới/nút đột phá | cache int, chỉ set TMP khi đổi |
+| `SafeAreaHandler` | né tai thỏ | kiểm tra `Screen.safeArea` mỗi frame (rất rẻ) |
+| `FloatingTextPool` | số bay | 5 SpriteRenderer/số, dùng chung material ⇒ 1 batch |
+| `OfflineReportPanel` | bảng bế quan | count-up 1.2s unscaled |
+| `TribulationHud` | HUD độ kiếp | nghe 4 event, tự ẩn |
+
+**`HudController.FormatNumber`:** `1 250 → "1.2K"`, `3.4M`, `1.2B` — dùng chung cho mọi text số.
+
+---
+
+## 4.7. Nhóm Effects
+
+| File | Việc | API chính |
+|---|---|---|
+| `UnityFxLoader` | cắt sprite sheet pixelfx | `SpawnFx(key, pos, parent, scale, order)`, `SpawnLooping` |
+| `SpriteSheetPlayer` | chạy frame theo fps | `Setup()`, `PlayFromStart()`, `Stop()` |
+| `FxSpawner` | wrapper game | `SpawnOneShotAt`, `SpawnLoopingAt`, `StopLoop` |
+| `CameraShaker` | rung | `Shake(duration, amplitudePixels)`, `ShakeLight/Heavy` |
+| `ObjectPooler` | pool | `Spawn`, `Despawn`, `DespawnAfter` |
+
+**Cách `UnityFxLoader` đọc pivot:** JSON pixelfx cho pivot tính từ góc **trên trái** (pixel),
+Sprite.Create cần 0..1 tính từ **dưới lên** ⇒ `py = 1 − pivotY/frameHeight`. Nếu quên đảo,
+hiệu ứng sẽ "lơ lửng" trên đầu nhân vật — lỗi rất dễ gặp khi tự viết loader Aseprite.
+
+---
+
+## 4.8. Nhóm Editor (chỉ chạy trong Editor)
+
+| Menu | Script | Chức năng |
+|---|---|---|
+| Tu Tiên ▸ 1. Import Realm Table (CSV) | `RealmTableImporter` | CSV → 10 RealmSO + GameBalance |
+| Tu Tiên ▸ 1b. Import từ file… | " | chọn CSV khác |
+| Tu Tiên ▸ 2. Validate Data | `TuTienValidators` | quét lỗi dữ liệu |
+| Tu Tiên ▸ 3. Tạo Folder Chuẩn | " | tạo cây thư mục |
+| Tu Tiên ▸ 4. Xuất JSON bảng cảnh giới | " | debug |
+| Tu Tiên ▸ 5. Seed Content Mẫu | `ContentSeeder` | sinh 8 ItemSO + 3 ManualSO + 3 RecipeSO + khởi đầu |
+| Tu Tiên ▸ 5b. Xoá nội dung mẫu | " | xoá asset mẫu (rõ ràng, có xác nhận) |
+
+---
+
+## 4.9. Bản đồ phụ thuộc (dependency graph)
+
+```
+GameManager ──► GameBalance ──► RealmSO ×10 / CultivationBalance / ItemSO* / ManualSO* / RecipeSO*
+     │
+     ├──► SaveManager ──► (CultivationManager, InventorySystem, PlayerStatusEffects, AlchemySystem).Capture()
+     ├──► CultivationManager ──► CharacterStats.ApplyStage(), TribulationStateMachine.Begin()
+     ├──► InventorySystem ──► ItemSO.ApplyTo(CharacterStats)
+     └──► PlayerController ──► VirtualJoystick, CultivationManager
+
+CharacterStats ◄── FlyingSwordController, EnemyAI, EnemyProjectile, PlayerController
+EventBus ◄────── mọi logic phát; mọi UI nghe
+FxSpawner ──► UnityFxLoader ──► Resources/FxIndex.json + Atlas/*.png
+```
+
+**Không có vòng phụ thuộc** (UI không reference logic; logic không reference UI). Đây là điều
+kiện để test từng hệ thống riêng và để thêm màn hình mới mà không sửa code gameplay.
+
+---
+
+## 4.9b. Nhóm UI/Economy mới (bổ sung)
+
+| File | Vai trò | API chính |
+|---|---|---|
+| `UI/InventoryPanelUI` | Panel túi 60 ô | `Open()`, `Close()`, `SetFilter(cat)`, `UseSelected()` |
+| `UI/AlchemyPanelUI` | Panel luyện đan | `Open()`, `Close()`; đọc `AlchemySystem.PerfectZoneCenter/Radius/RemainingSeconds/CanCaptureNow` |
+| `UI/SettingsPanelUI` | Cài đặt | `Open()`, `Close()` → `SaveManager.Settings` + `ApplySettings()` |
+| `UI/ToastUI` | Thông báo | nghe `EventBus.Toast`; pool 3 label, không cấp phát |
+| `Combat/AutoBattleController` | Treo máy | `Enabled`, `ToggleAutoBattle()`, `SetManual(ManualSO)` |
+| `Economy/ShopSystem` | Shop linh thạch | `PriceOf`, `CanBuy`, `Buy`, `Sell`, `CaptureSoldCounts/RestoreSoldCounts` |
+
+## 4.10. Những gì code **chưa** có (và nên viết thêm)
+
+| Thiếu | Ưu tiên | Gợi ý hiện thực |
+|---|---|---|
+| `InventorySlotUI` (prefab con) | Cao | Chỉ cần 1 prefab `Slot` (Frame/Icon/Count) — `InventoryPanelUI` sinh 60 ô và update theo event |
+| `InventoryPanelUI` | ✅ có sẵn | 60 ô, lọc theo `ItemCategory`, dùng/trang bị, viền màu phẩm |
+| `AlchemyPanelUI` | ✅ có sẵn | Thanh hỏa hầu + vùng vàng + popup kết quả 4 phẩm |
+| `ShopUI` | Trung | `ShopSystem.CanBuy(entry, out reason)` → nút Buy; hiện `PriceOf(entry)` |
+| `ManualPanelUI` (bảng công pháp) | Trung | kéo `ManualSO` vào slot |
+| `SettingsPanelUI` | ✅ có sẵn | 3 slider/toggle → `SaveManager.Settings` |
+| `ToastUI` | ✅ có sẵn | nghe `EventBus.Toast` |
+| `HitStop.cs` | Thấp | `Time.timeScale` 0.05 trong 60ms (nhớ `unscaledDeltaTime` trong UI) |
+| `GameBootstrap.cs` | ✅ có sẵn | Dựng scene tự động cho prototype — dùng khi muốn "chạy được ngay" mà chưa dựng tay |
+| `QuestSO` + nhiệm vụ tông môn | Trung | danh sách điều kiện + thưởng |
+| `BossPhaseAI` | Trung | kế thừa `EnemyAI` hoặc state machine riêng |
+| `MinimapRenderer` | Thấp | camera phụ render layer map |
+| `DebugConsole.cs` | ✅ có sẵn | chỉ tồn tại ở Development Build (`#if DEVELOPMENT_BUILD`) |
+
+Tất cả đều là **UI/logic thuần**, không cần kiến trúc mới — móc vào EventBus đã có.
+
+---
+
+## 4.11. Quy ước code bắt buộc (đang áp dụng trong repo)
+
+1. **Namespace `TuTien`** cho mọi file runtime, `TuTien.EditorTools` cho Editor.
+2. **Không LINQ** trong runtime (cấp phát + khó đọc trên mobile).
+3. **Không `foreach` trên List trong Update** (boxing enumerator) — dùng `for (int i…)`.
+4. **`in DamageInfo`** cho struct truyền tham chiếu-đọc (tránh copy 40 byte mỗi đòn).
+5. **`[SerializeField] private`** thay cho `public` field — Inspector vẫn thấy, code ngoài không sửa bừa.
+6. **Comment tiếng Việt** cho mọi quyết định phi hiển nhiên; tên biến/hàm tiếng Anh.
+7. **Một class một file**, tên file = tên class (trừ class phụ nhỏ như `PooledObject`).
+
+Tiếp: **`06-toi-uu-android.md`**.
