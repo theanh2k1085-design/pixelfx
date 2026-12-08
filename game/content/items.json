@@ -32,6 +32,26 @@
       "stack": 9999
     },
     {
+      "id": "linh_thach_trung",
+      "name": "Linh Thạch Trung Phẩm",
+      "type": "linh_thach",
+      "rank": "hoang",
+      "icon": "",
+      "effects": [],
+      "price": { "currency": "linh_thach_ha", "value": 10 },
+      "stack": 9999
+    },
+    {
+      "id": "phuc_linh_dan",
+      "name": "Phục Linh Đan",
+      "type": "dan_duoc",
+      "rank": "hoang",
+      "icon": "",
+      "effects": [{ "stat": "khi_huyet", "value": 50, "when": "use" }],
+      "price": { "currency": "linh_thach_ha", "value": 20 },
+      "stack": 99
+    },
+    {
       "id": "xa_dan",
       "name": "Xà Đan",
       "type": "nguyen_lieu",

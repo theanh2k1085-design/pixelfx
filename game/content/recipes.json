@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "recipes": [
+    {
+      "id": "phuc_linh_dan",
+      "name": "Phục Linh Đan",
+      "desc": "Nấu 2 Linh Thảo + 1 Linh Thạch Hạ trong đan lô (mini-game canh lửa 3 lần).",
+      "inputs": [
+        { "id": "thao_linh_chi", "count": 2 },
+        { "id": "linh_thach_ha", "count": 1 }
+      ],
+      "outputs": [
+        { "id": "phuc_linh_dan", "count": [1, 1] }
+      ],
+      "tu_vi_bonus": 15
+    },
+    {
+      "id": "linh_thach_trung",
+      "name": "Ghép Linh Thạch Trung",
+      "desc": "Kết 3 Linh Thạch Hạ thành 1 Linh Thạch Trung (canh lửa 3 lần).",
+      "inputs": [
+        { "id": "linh_thach_ha", "count": 3 }
+      ],
+      "outputs": [
+        { "id": "linh_thach_trung", "count": [1, 1] }
+      ],
+      "tu_vi_bonus": 10
+    }
+  ]
+}

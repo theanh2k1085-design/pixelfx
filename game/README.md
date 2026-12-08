@@ -39,6 +39,7 @@ JSON nội dung (`content/*.json`, `assets/vfx/*.json`) nằm trong `include_fil
    | F8 | Bật/tắt Dev HUD (fps · draw call · node · RAM · VFX VRAM · tier) |
    | T | Đổi thời tiết: trời quang → mưa → đom đóm → mưa + đom đóm (overlay màn hình) |
    | J / nút "Chém ⚔" | Chém yêu thú trước mặt (tầm 80 px, sát thương tăng theo Thể phách) |
+   | E / chạm lò 🔥 | Luyện đan trước nhà (mini-game canh lửa — xem `content/recipes.json`) |
    | — | Minimap góc phải: mũi tên hướng đi, yêu thú (đỏ), vật phẩm (xanh), làng (vàng) |
    | — | Nhặt linh thạch/linh thảo quanh làng (tới gần là tự nhặt) · tracker nhiệm vụ góc trái |
    | Nút "VFX ▶" | Phát lần lượt 18 VFX (12 gốc + 6 biến thể ngũ hành) tại nhân vật |
@@ -73,7 +74,8 @@ game/
 │   ├── loot_tables.json     #   bảng rơi
 │   ├── characters.json      #   template nam (Lâm Vấn Kiếm) & nữ (Tô Linh Chi)
 │   ├── quests.json          #   nhiệm vụ data-driven (collect / realm / flag + thưởng)
-│   └── enemies.json         #   yêu thú (hp/speed/loot_table/tu_vi_on_kill)
+│   ├── enemies.json         #   yêu thú (hp/speed/loot_table/tu_vi_on_kill)
+│   └── recipes.json         #   công thức luyện đan (inputs/outputs/tu_vi_bonus)
 ├── assets/
 │   ├── tiles/atlas.png      # tileset 22 ô 32×32 (sinh bởi tools/gen_atlas.py)
 │   ├── chars/               # sprite 2 nhân vật 128×256 (4 hướng × idle 2 frame) + normal map:
@@ -95,6 +97,8 @@ game/
 │   ├── pickup.gd            # vật phẩm nhặt trong thế giới (tự nhặt khi tới gần)
 │   ├── float_text.gd        # số liệu bay: sát thương / nhặt đồ (Label, tự xoá)
 │   ├── minimap.gd           # bản đồ nhỏ góc phải (_draw, 4 lần/giây)
+│   ├── alchemy_furnace.gd   # đan lô vẽ _draw + ánh lửa nhấp nháy, chạm để nấu
+│   ├── alchemy_minigame.gd  # mini-game canh lửa 3 lần (chất lượng 0–3 → số đan)
 │   ├── breakthrough_minigame.gd  # mini-game độ kiếp (tụ linh + né lôi, F7)
 │   ├── chunk.gd             # chunk 32×32 tile vẽ procedural, tất định theo toạ độ
 │   ├── hills_layer.gd       # đồi parallax (chiều sâu giả lập — design/01 §3.3)

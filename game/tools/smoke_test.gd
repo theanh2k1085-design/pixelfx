@@ -28,6 +28,7 @@ func _check_scripts() -> void:
 		"res://scripts/pickup.gd", "res://scripts/inventory_popup.gd",
 		"res://scripts/enemy.gd", "res://scripts/float_text.gd",
 		"res://scripts/minimap.gd", "res://scripts/autoload/audio_manager.gd",
+		"res://scripts/alchemy_furnace.gd", "res://scripts/alchemy_minigame.gd",
 		"res://scripts/sun_moon.gd", "res://scripts/cloud_layer.gd",
 		"res://scripts/character_sheet.gd", "res://scripts/character_data.gd",
 		"res://scripts/vfx_player.gd", "res://scripts/vfx_library.gd", "res://scripts/vfx_sheet.gd",

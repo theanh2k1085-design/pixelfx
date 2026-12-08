@@ -14,6 +14,9 @@ const MiniGameScript := preload("res://scripts/breakthrough_minigame.gd")
 
 var player: Player = null
 var companion: NpcCompanion = null
+var furnace: AlchemyFurnace = null
+var _mg_open := false                # chặn mở chồng mini-game
+var _alchemy_recipe := {}            # công thức đang nấu
 var camera: FreeCamera2D = null
 var hud: Control = null
 var sheet: CharacterSheet = null
@@ -116,6 +119,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			hud.toast("Thời tiết: " + ["trời quang", "mưa", "đom đóm", "mưa + đom đóm"][_weather_mode])
 		KEY_J:
 			player.attack()
+		KEY_E:
+			if furnace and player.global_position.distance_to(furnace.position) < AlchemyFurnace.INTERACT_DIST:
+				_open_alchemy()
 
 func _apply_weather() -> void:
 	if _weather == null:
@@ -126,12 +132,61 @@ func _apply_weather() -> void:
 
 func _open_breakthrough() -> void:
 	# Mini-game độ kiếp (giữ tụ linh → né lôi) — design/04 §2.2.
+	if _mg_open:
+		return
+	_mg_open = true
 	var mg := MiniGameScript.new()
 	mg.character = GameState.active
 	mg.finished.connect(_finish_breakthrough)
 	hud.get_parent().add_child(mg)      # nổi trên HUD (CanvasLayer)
 
+func _open_alchemy() -> void:
+	# Luyện đan (design/04 §7): chọn công thức đủ nguyên liệu trong content/recipes.json.
+	if _mg_open:
+		return
+	var r := {}
+	for rid in ContentDB.recipes:
+		var cand: Dictionary = ContentDB.recipes[rid]
+		var ok := true
+		for it in cand.get("inputs", []):
+			if GameState.count_item(str(it.get("id", ""))) < int(it.get("count", 0)):
+				ok = false
+				break
+		if ok:
+			r = cand
+			break
+	if r.is_empty():
+		hud.toast("Không đủ nguyên liệu — nhặt thêm Linh Thảo / Linh Thạch quanh làng.")
+		return
+	for it in r.get("inputs", []):
+		GameState.add_item(str(it["id"]), -int(it["count"]))
+	_alchemy_recipe = r
+	_mg_open = true
+	var mg := AlchemyMiniGame.new()
+	mg.recipe = r
+	mg.finished.connect(_finish_alchemy)
+	hud.get_parent().add_child(mg)
+
+func _finish_alchemy(success: bool, quality: int) -> void:
+	_mg_open = false
+	var r: Dictionary = _alchemy_recipe
+	if success:
+		var n := 1 + maxi(0, quality - 1)          # trúng 2 → 2 đan, trúng 3 → 3 đan
+		for o in r.get("outputs", []):
+			GameState.add_item(str(o.get("id", "")), n)
+		if GameState.active:
+			GameState.active.tu_vi += float(r.get("tu_vi_bonus", 0)) * (1.0 + quality * 0.5)
+		hud.toast("Luyện đan thành công ×%d (chất lượng %d/3)" % [n, quality])
+		Sfx.play("craft")
+		VfxLibrary.play(self, "heal-aoe", furnace.position + Vector2(0, -40))
+	else:
+		hud.toast("Nổ lò — mất nguyên liệu.")
+		Sfx.play("faint", -4.0)
+		VfxLibrary.play(self, "poof", furnace.position + Vector2(0, -40))
+	GameState.check_quests()
+
 func _finish_breakthrough(success: bool) -> void:
+	_mg_open = false
 	var c := GameState.active
 	if success:
 		GameState.flags["thien_kiep_done"] = true
@@ -236,6 +291,12 @@ func _build_player() -> void:
 	companion.follow_target = player
 	companion.position = player.position + Vector2(48, 24)
 	add_child(companion)
+
+	# đan lô trước nhà làng Vân Khê (design/04 §7 — luyện đan)
+	furnace = AlchemyFurnace.new()
+	furnace.position = Vector2(480, 448)
+	furnace.activated.connect(_open_alchemy)
+	add_child(furnace)
 
 	GameState.player_fainted.connect(func():
 		player.global_position = Vector2(512, 512)

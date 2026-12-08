@@ -13,6 +13,22 @@ func _initialize() -> void:
 	var characters := _load("res://content/characters.json", ["id", "display_name", "gender", "linh_can", "realm", "base_stats"])
 	var quests := _load("res://content/quests.json", ["id", "name", "desc", "type", "reward"])
 	var enemies := _load("res://content/enemies.json", ["id", "name", "hp", "speed", "loot_table"])
+	var recipes := _load("res://content/recipes.json", ["id", "name", "desc", "inputs", "outputs"])
+
+	for iid in items:
+		var it2: Dictionary = items[iid]
+		for e in it2.get("effects", []):
+			if not e.has("stat") or not e.has("value"):
+				_err("items/%s: effect thiếu stat/value" % iid)
+
+	for rid in recipes:
+		var r: Dictionary = recipes[rid]
+		for it in r.get("inputs", []):
+			_ref(items, str(it.get("id", "")), "item", "recipes/%s.inputs" % rid)
+			if int(it.get("count", 0)) <= 0:
+				_err("recipes/%s: input count phải > 0" % rid)
+		for o in r.get("outputs", []):
+			_ref(items, str(o.get("id", "")), "item", "recipes/%s.outputs" % rid)
 
 	for eid in enemies:
 		var e: Dictionary = enemies[eid]
@@ -62,8 +78,8 @@ func _initialize() -> void:
 			_ref(items, str(it.get("id", "")), "item", "realms/%s.breakthrough" % rid)
 
 	if errors == 0:
-		print("✅ Content hợp lệ: %d realms, %d items, %d techniques, %d loot, %d characters, %d quests, %d enemies" %
-			[realms.size(), items.size(), techniques.size(), loot.size(), characters.size(), quests.size(), enemies.size()])
+		print("✅ Content hợp lệ: %d realms, %d items, %d techniques, %d loot, %d characters, %d quests, %d enemies, %d recipes" %
+			[realms.size(), items.size(), techniques.size(), loot.size(), characters.size(), quests.size(), enemies.size(), recipes.size()])
 		quit(0)
 	else:
 		print("❌ Có %d lỗi dữ liệu — xem log trên." % errors)

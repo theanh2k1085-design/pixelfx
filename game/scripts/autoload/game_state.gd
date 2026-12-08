@@ -82,7 +82,7 @@ func player_take_damage(n: float) -> void:
 		active.stats["khi_huyet"] = float(active.stats.get("khi_huyet_max", 100)) * 0.5
 		player_fainted.emit()
 
-## Dùng vật phẩm (đan dược...): áp stat_mods từ content/items.json, trừ 1 phần.
+## Dùng vật phẩm (đan dược...): áp effects [{stat,value,when}] từ content/items.json, trừ 1 phần.
 func use_item(id: String) -> bool:
 	var c := active
 	if c == null or count_item(id) <= 0:
@@ -90,9 +90,13 @@ func use_item(id: String) -> bool:
 	var item := ContentDB.item(id)
 	if item.is_empty():
 		return false
-	for k in item.get("stat_mods", {}).keys():
-		var v := float(item["stat_mods"][k])
-		var key := str(k)
+	for e in item.get("effects", []):
+		if str(e.get("when", "use")) != "use":
+			continue
+		var v := float(e.get("value", 0))
+		var key := str(e.get("stat", ""))
+		if key == "":
+			continue
 		if key == "tu_vi":
 			c.tu_vi = maxf(0.0, c.tu_vi + v)
 		elif key == "khi_huyet":
