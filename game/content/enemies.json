@@ -16,6 +16,20 @@
       "size": 1.0
     },
     {
+      "id": "xa_vuong",
+      "name": "Yêu Xà Vương",
+      "hp": 220,
+      "speed": 62,
+      "touch_damage": 18,
+      "aggro_range": 260,
+      "attack_range": 46,
+      "loot_table": "xa_vuong_kho_bau",
+      "tu_vi_on_kill": 250,
+      "body": [62, 30, 72],
+      "belly": [124, 72, 112],
+      "size": 1.6
+    },
+    {
       "id": "linh_tho",
       "name": "Linh Thỏ",
       "hp": 25,

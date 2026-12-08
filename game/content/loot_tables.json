@@ -12,6 +12,17 @@
       ]
     },
     {
+      "id": "xa_vuong_kho_bau",
+      "rolls": [2, 3],
+      "entries": [
+        { "item": "linh_thach_ha", "weight": 40, "count": [30, 60] },
+        { "item": "xa_dan", "weight": 25, "count": [2, 4] },
+        { "item": "tru_khi_dan", "weight": 15, "count": [1, 2] },
+        { "item": "ngoc_bich_ho", "weight": 12, "count": [1, 1] },
+        { "item": "kiem_thanh_phong", "weight": 8, "count": [1, 1] }
+      ]
+    },
+    {
       "id": "linh_thao_linh_dien",
       "rolls": [1, 1],
       "entries": [

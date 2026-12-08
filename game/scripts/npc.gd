@@ -5,6 +5,18 @@ class_name NpcCompanion
 
 const SPEED := 130.0
 
+const BARKS := [
+	"Khí linh ở đây thật dồi dào!",
+	"Cẩn thận yêu xà đấy!",
+	"Làng Vân Khê yên bình thật.",
+	"Đi xa hơn có Yêu Xà Vương — đừng chủ quan!",
+	"Nấu đan ở lò trước nhà đi, bổ lắm!",
+]
+
+var _bark_label: Label = null
+var _bark_t := 10.0
+var _bark_show := 0.0
+
 @export var is_female := true
 
 var follow_target: Node2D = null
@@ -28,6 +40,39 @@ func _ready() -> void:
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_sprite)
 	set_character(is_female)
+
+	# bong bóng thoại ngẫu nhiên (design/02 §1.3 — bạn đồng hành có hồn)
+	_bark_label = Label.new()
+	_bark_label.position = Vector2(-72, -86)
+	_bark_label.custom_minimum_size = Vector2(144, 20)
+	_bark_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_bark_label.add_theme_font_size_override("font_size", 9)
+	_bark_label.add_theme_color_override("font_color", Color8(240, 240, 255))
+	_bark_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	_bark_label.add_theme_constant_override("shadow_offset_x", 1)
+	_bark_label.add_theme_constant_override("shadow_offset_y", 1)
+	_bark_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bark_label.visible = false
+	add_child(_bark_label)
+	GameState.player_fainted.connect(func(): _bark("Cẩn thận! Ta đưa ngươi về làng."))
+
+func _bark(text: String) -> void:
+	if _bark_label == null:
+		return
+	_bark_label.text = text
+	_bark_label.visible = true
+	_bark_show = 2.8
+
+func _process(delta: float) -> void:
+	if _bark_show > 0.0:
+		_bark_show -= delta
+		if _bark_show <= 0.0 and _bark_label:
+			_bark_label.visible = false
+		return
+	_bark_t -= delta
+	if _bark_t <= 0.0:
+		_bark_t = randf_range(28.0, 55.0)
+		_bark(BARKS[randi() % BARKS.size()])
 
 func set_character(female: bool) -> void:
 	is_female = female

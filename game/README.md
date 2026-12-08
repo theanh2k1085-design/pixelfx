@@ -44,6 +44,7 @@ JSON nội dung (`content/*.json`, `assets/vfx/*.json`) nằm trong `include_fil
    | R / chạm người nón lá 🛒 | Tiệm buôn trong nhà: mua theo giá items.json, bán ½ giá |
    | ⚙ (thanh trên) | Cài đặt: âm lượng · chất lượng · tốc độ ngày · xoá save |
    | — | Thanh Khí huyết (đỏ) + Tu vi (xanh) góc trái-trên · **chạm tracker** = nhật ký nhiệm vụ |
+   | — | Boss **Yêu Xà Vương** (tím, to 1.6×) chỉ xuất hiện ở vùng hoang cách làng > 1400px — loot riêng |
    | — | Minimap góc phải: mũi tên hướng đi, yêu thú (đỏ), vật phẩm (xanh), làng (vàng) |
    | — | Nhặt linh thạch/linh thảo quanh làng (tới gần là tự nhặt) · tracker nhiệm vụ góc trái |
    | Nút "VFX ▶" | Phát lần lượt 18 VFX (12 gốc + 6 biến thể ngũ hành) tại nhân vật |
@@ -77,7 +78,7 @@ game/
 │   ├── items.json           #   vật phẩm / đan dược / pháp bảo
 │   ├── loot_tables.json     #   bảng rơi
 │   ├── characters.json      #   template nam (Lâm Vấn Kiếm) & nữ (Tô Linh Chi)
-│   ├── enemies.json         #   yêu thú (hp/speed/loot_table/tu_vi_on_kill)
+│   ├── enemies.json         #   yêu thú + boss Yêu Xà Vương (hp/speed/loot_table/tu_vi_on_kill)
 │   ├── recipes.json         #   công thức luyện đan (inputs/outputs/tu_vi_bonus)
 │   └── quests.json          #   nhiệm vụ: collect / realm / flag / kill (hạ quái)
 ├── assets/

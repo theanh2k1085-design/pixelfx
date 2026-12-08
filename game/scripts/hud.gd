@@ -50,7 +50,10 @@ func _process(delta: float) -> void:
 		var r := ContentDB.realm(c.realm_id)
 		var need := maxf(1.0, float(r.get("tu_vi_per_tier", 300)))
 		_tuvi_bar.size.x = 150.0 * clampf(c.tu_vi / need, 0.0, 1.0)
-		_tuvi_label.text = "Tu vi %d/%d · %s" % [int(c.tu_vi), int(need), c.realm_label()]
+		if c.tu_vi >= need:
+			_tuvi_label.text = "Tu vi %d/%d · %s · ⚡SẴN SÀNG ĐỘT PHÁ!" % [int(c.tu_vi), int(need), c.realm_label()]
+		else:
+			_tuvi_label.text = "Tu vi %d/%d · %s" % [int(c.tu_vi), int(need), c.realm_label()]
 	if _skill_btn and player:
 		if player.skill_cd <= 0.05:
 			_skill_btn.text = "⚡"

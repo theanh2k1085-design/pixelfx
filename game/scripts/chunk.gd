@@ -48,6 +48,15 @@ func _spawn_enemies(cells: Array) -> void:
 	var ids := ["yeu_xa", "linh_tho"]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = (hash(coord) * 17 + 3) & 0x7FFFFFFF
+	# Yêu Xà Vương: chỉ ở vùng hoang (cách làng > 1400px), 15% số chunk
+	var center := Vector2(coord * CHUNK_TILES * TILE) + Vector2.ONE * (CHUNK_TILES * TILE * 0.5)
+	if center.distance_to(Vector2(512, 512)) > 1400.0 and rng.randf() < 0.15:
+		var boss := ContentDB.enemy("xa_vuong")
+		if not boss.is_empty():
+			var bx := rng.randi_range(3, CHUNK_TILES - 4)
+			var by := rng.randi_range(3, CHUNK_TILES - 4)
+			if not BLOCKED.has(cells[by][bx]):
+				Enemy.spawn(self, boss, Vector2(bx * TILE + TILE * 0.5, by * TILE + TILE * 0.5))
 	for i in 2:
 		var tx := rng.randi_range(2, CHUNK_TILES - 3)
 		var ty := rng.randi_range(2, CHUNK_TILES - 3)

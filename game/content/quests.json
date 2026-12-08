@@ -45,6 +45,15 @@
       "reward": { "tu_vi": 250, "items": [{ "id": "linh_thach_ha", "count": 5 }] }
     },
     {
+      "id": "diet_xa_vuong",
+      "name": "Trừ Ma Diệt Yêu",
+      "desc": "Hạ Yêu Xà Vương ở vùng hoang ngoài làng (cách làng > 1400 bước).",
+      "type": "kill",
+      "enemy": "xa_vuong",
+      "count": 1,
+      "reward": { "tu_vi": 600, "items": [{ "id": "ngoc_bich_ho", "count": 1 }, { "id": "tru_khi_dan", "count": 2 }] }
+    },
+    {
       "id": "san_tho_linh",
       "name": "Săn Linh Thỏ",
       "desc": "Hạ 4 Linh Thỏ để tích lũy tu vi.",
