@@ -94,3 +94,5 @@ func _check_tileset() -> void:
 func _err(msg: String) -> void:
 	errors += 1
 	printerr("  ✗ " + msg)
+	if OS.has_environment("GITHUB_ACTIONS"):
+		print("::error::smoke: " + msg)
