@@ -79,6 +79,11 @@ func _ready() -> void:
 	credit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(credit)
 
+func _unhandled_input(e: InputEvent) -> void:
+	# Back/Esc ở màn hình tiêu đề = thoát game
+	if e.is_action_pressed("ui_cancel"):
+		get_tree().quit()
+
 func _btn(text: String) -> Button:
 	var b := Button.new()
 	b.text = text

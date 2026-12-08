@@ -91,6 +91,17 @@ func facing_dir() -> Vector2:
 			return Vector2.UP
 	return Vector2.DOWN
 
+func _roll_crit(power: float) -> Array:
+	# trả về [số, có_chí_mạng] — crit_rate/crit_dmg từ stats (đan dược, trang bị)
+	var rate := 0.05
+	var dmg := 1.6
+	if GameState.active:
+		rate += float(GameState.active.stats.get("crit_rate", 0.0))
+		dmg += float(GameState.active.stats.get("crit_dmg", 0.0))
+	if randf() < rate:
+		return [power * dmg, true]
+	return [power, false]
+
 func attack() -> void:
 	var dir := facing_dir()
 	Sfx.play("slash")
@@ -99,10 +110,11 @@ func attack() -> void:
 	var power := 22.0
 	if GameState.active:
 		power += float(GameState.active.stats.get("the_phach", 0)) * 0.02
+	var roll := _roll_crit(power)
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var to: Vector2 = e.global_position - global_position
 		if to.length() < 80.0 and to.normalized().dot(dir) > 0.2:
-			e.take_damage(power)
+			e.take_damage(float(roll[0]), bool(roll[1]))
 
 ## Kiếm Quang — kỹ năng diện rộng theo hướng nhìn, hồi chiêu 6s (design/04 §6).
 func skill() -> bool:
@@ -117,8 +129,9 @@ func skill() -> bool:
 	var power := 35.0
 	if GameState.active:
 		power += float(GameState.active.stats.get("linh_luc", 0)) * 0.05
+	var roll := _roll_crit(power)
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var to: Vector2 = e.global_position - global_position
 		if to.length() < SKILL_RANGE and to.normalized().dot(dir) > 0.55:
-			e.take_damage(power)
+			e.take_damage(float(roll[0]), bool(roll[1]))
 	return true

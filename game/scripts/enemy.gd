@@ -77,12 +77,15 @@ func _physics_process(delta: float) -> void:
 			_touch_cd = 1.2
 			GameState.player_take_damage(dmg)
 
-func take_damage(n: float) -> void:
+func take_damage(n: float, crit := false) -> void:
 	if _dead:
 		return
 	hp -= n
 	_hit_flash = 0.18
-	FloatText.spawn(get_parent(), global_position + Vector2(0, -34), str(int(n)), Color8(255, 224, 130))
+	if crit:
+		FloatText.spawn(get_parent(), global_position + Vector2(0, -34), "%d!" % int(n), Color8(255, 120, 80))
+	else:
+		FloatText.spawn(get_parent(), global_position + Vector2(0, -34), str(int(n)), Color8(255, 224, 130))
 	Sfx.play("hit")
 	queue_redraw()
 	if hp <= 0.0:

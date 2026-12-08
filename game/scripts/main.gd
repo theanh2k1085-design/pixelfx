@@ -20,6 +20,29 @@ var _mg_open := false                # chặn mở chồng mini-game
 var _alchemy_recipe := {}            # công thức đang nấu
 var _shop_open := false
 var _autosave_t := 60.0
+var _pause_menu: PauseMenu = null
+
+func _unhandled_input(e: InputEvent) -> void:
+	# Esc / nút Back Android = menu tạm dừng
+	if e.is_action_pressed("ui_cancel") and not _mg_open:
+		_toggle_pause_menu()
+		get_viewport().set_input_as_handled()
+
+func _toggle_pause_menu() -> void:
+	if _pause_menu:
+		_pause_menu.queue_free()
+		_pause_menu = null
+		get_tree().paused = false
+		return
+	_pause_menu = PauseMenu.new()
+	_pause_menu.resume_requested.connect(_toggle_pause_menu)
+	_pause_menu.title_requested.connect(func():
+		SaveMgr.save_game("auto")
+		get_tree().paused = false
+		_pause_menu = null
+		get_tree().reload_current_scene())
+	hud.get_parent().add_child(_pause_menu)
+	get_tree().paused = true
 var camera: FreeCamera2D = null
 var hud: Control = null
 var sheet: CharacterSheet = null

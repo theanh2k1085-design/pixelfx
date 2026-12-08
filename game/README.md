@@ -40,12 +40,14 @@ JSON nội dung (`content/*.json`, `assets/vfx/*.json`) nằm trong `include_fil
    | T | Đổi thời tiết: trời quang → mưa → đom đóm → mưa + đom đóm (overlay màn hình) |
    | J / nút "Chém ⚔" | Chém yêu thú trước mặt (tầm 80 px, sát thương tăng theo Thể phách) |
    | K / nút ⚡ | **Kiếm Quang** — quét diện rộng 210 px theo hướng nhìn (hồi chiêu 6s, sát thương +Linh Lực) |
+   | Esc / Back Android | Menu tạm dừng: Tiếp tục · Lưu · Cài đặt · Về tiêu đề |
    | E / chạm lò 🔥 | Luyện đan trước nhà (mini-game canh lửa — xem `content/recipes.json`) |
    | R / chạm người nón lá 🛒 | Tiệm buôn trong nhà: mua theo giá items.json, bán ½ giá |
    | ⚙ (thanh trên) | Cài đặt: âm lượng · chất lượng · tốc độ ngày · **lưu/tải 3 slot** · xoá save |
    | — | Thanh Khí huyết (đỏ) + Tu vi (xanh) góc trái-trên · **chạm tracker** = nhật ký nhiệm vụ |
    | — | Boss **Yêu Xà Vương** (tím, to 1.6×) chỉ xuất hiện ở vùng hoang cách làng > 1400px — loot riêng |
    | — | **Đêm**: quái aggro +35% · **Mưa**: tu vi thấm dần (+0.35/s) · **Autosave** mỗi 60s (slot auto) |
+   | — | Chí mạng 5% cơ bản (×1.6) — tăng qua `crit_rate`/`crit_dmg` trong effects; số cam + "!" là crit |
    | — | Minimap góc phải: mũi tên hướng đi, yêu thú (đỏ), vật phẩm (xanh), làng (vàng) |
    | — | Nhặt linh thạch/linh thảo quanh làng (tới gần là tự nhặt) · tracker nhiệm vụ góc trái |
    | Nút "VFX ▶" | Phát lần lượt 18 VFX (12 gốc + 6 biến thể ngũ hành) tại nhân vật |
@@ -110,6 +112,7 @@ game/
 │   ├── shop_popup.gd        # tiệm buôn 2 cột: mua theo giá JSON · bán ½ giá
 │   ├── title_menu.gd        # màn hình tiêu đề: Chơi mới / Tiếp tục / Cài đặt / Thoát
 │   ├── quest_journal.gd     # nhật ký nhiệm vụ (chạm tracker để mở)
+│   ├── pause_menu.gd        # menu tạm dừng (Esc / Back Android)
 │   ├── breakthrough_minigame.gd  # mini-game độ kiếp (tụ linh + né lôi, F7)
 │   ├── chunk.gd             # chunk 32×32 tile vẽ procedural, tất định theo toạ độ
 │   ├── hills_layer.gd       # đồi parallax (chiều sâu giả lập — design/01 §3.3)

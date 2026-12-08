@@ -38,8 +38,10 @@ func setup(p: Player, cam: FreeCamera2D, s: CharacterSheet) -> void:
 
 func _process(delta: float) -> void:
 	if _time_label:
-		_time_label.text = "Giờ %s · Mùa thu · %s · %d chunk" % [
-			TimeOfDay.hour_label(), Quality.tier_name(), World.chunk_count()]
+		var h := TimeOfDay.hour
+		var icon := "☀" if h >= 6.0 and h < 16.5 else ("🌅" if h < 19.5 else "🌙")
+		_time_label.text = "%s Giờ %s · Mùa thu · %s · %d chunk" % [
+			icon, TimeOfDay.hour_label(), Quality.tier_name(), World.chunk_count()]
 	# thanh Khí huyết / Tu vi + hồi chiêu kỹ năng
 	if _hp_bar and GameState.active:
 		var c := GameState.active
