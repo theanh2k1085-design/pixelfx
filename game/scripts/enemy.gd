@@ -126,7 +126,7 @@ func _roll_loot() -> void:
 	var table := ContentDB.loot_table(str(data.get("loot_table", "")))
 	if table.is_empty():
 		return
-	var rolls := table.get("rolls", [1, 1])
+	var rolls: Array = table.get("rolls", [1, 1])
 	var times := randi_range(int(rolls[0]), int(rolls[1]))
 	for i in times:
 		var entry := _weighted_pick(table.get("entries", []))

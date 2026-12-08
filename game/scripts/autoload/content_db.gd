@@ -49,30 +49,30 @@ func _load_table(path: String, into: Dictionary) -> void:
 # --- Tra cứu (trả Dictionary rỗng + báo lỗi thay vì crash) ---
 
 func realm(id: String) -> Dictionary:
-	return _get(realms, id, "realm")
+	return _row(realms, id, "realm")
 
 func item(id: String) -> Dictionary:
-	return _get(items, id, "item")
+	return _row(items, id, "item")
 
 func technique(id: String) -> Dictionary:
-	return _get(techniques, id, "technique")
+	return _row(techniques, id, "technique")
 
 func loot_table(id: String) -> Dictionary:
-	return _get(loot_tables, id, "loot_table")
+	return _row(loot_tables, id, "loot_table")
 
 func quest(id: String) -> Dictionary:
-	return _get(quests, id, "quest")
+	return _row(quests, id, "quest")
 
 func enemy(id: String) -> Dictionary:
-	return _get(enemies, id, "enemy")
+	return _row(enemies, id, "enemy")
 
 func recipe(id: String) -> Dictionary:
-	return _get(recipes, id, "recipe")
+	return _row(recipes, id, "recipe")
 
 func achievement(id: String) -> Dictionary:
-	return _get(achievements, id, "achievement")
+	return _row(achievements, id, "achievement")
 
-func _get(table: Dictionary, id: String, kind: String) -> Dictionary:
+func _row(table: Dictionary, id: String, kind: String) -> Dictionary:
 	if table.has(id):
 		return table[id]
 	push_error("[ContentDB] %s id không tồn tại: %s" % [kind, id])

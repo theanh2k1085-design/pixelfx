@@ -42,9 +42,16 @@ func _check_scripts() -> void:
 		"res://scripts/dev_hud.gd", "res://scripts/tileset_builder.gd", "res://scripts/motes.gd",
 		"res://scripts/main.gd", "res://scripts/autoload/game_state.gd",
 		"res://scripts/autoload/save_manager.gd", "res://scripts/autoload/quality.gd",
+		"res://scripts/autoload/content_db.gd", "res://scripts/autoload/time_of_day.gd",
+		"res://scripts/autoload/chunk_manager.gd", "res://scripts/autoload/gfx.gd",
+		"res://scripts/character_sprites.gd", "res://scripts/hills_layer.gd",
+		"res://scripts/alchemy_bar.gd", "res://scripts/alchemy_furnace.gd",
 	]:
-		if load(p) == null:
+		var s = load(p)
+		if s == null:
 			_err("Không tải được script (sai cú pháp?): %s" % p)
+		elif s is GDScript and not s.can_instantiate():
+			_err("Script lỗi biên dịch (parse/compile): %s" % p)
 
 func _check_characters() -> void:
 	var text := FileAccess.get_file_as_string("res://content/characters.json")

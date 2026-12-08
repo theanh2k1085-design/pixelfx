@@ -5,15 +5,17 @@ extends Node2D
 
 var sheet: VfxSheet = null
 var flip_h := false
+var scale_factor := 1.0
 
 var _idx := 0
 var _t_ms := 0.0
 var _finished := false
 
-static func spawn(parent: Node, s: VfxSheet, pos: Vector2, flip := false, additive := true) -> VfxPlayer:
+static func spawn(parent: Node, s: VfxSheet, pos: Vector2, flip := false, additive := true, scale_factor := 1.0) -> VfxPlayer:
 	var p := VfxPlayer.new()
 	p.sheet = s
 	p.flip_h = flip
+	p.scale_factor = scale_factor
 	p.z_index = 6
 	if additive:
 		var mat := CanvasItemMaterial.new()
