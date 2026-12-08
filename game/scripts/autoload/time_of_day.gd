@@ -22,6 +22,10 @@ func _process(delta: float) -> void:
 func set_hour(h: float) -> void:
 	hour = fposmod(h, 24.0)
 
+func is_night() -> bool:
+	# đêm 18:00–05:00 (music chuyển night_loop 18:00, ngày trở lại 05:00)
+	return hour >= 18.0 or hour < 5.0
+
 func hour_label() -> String:
 	var h := int(hour)
 	var m := int(fmod(hour, 1.0) * 60.0)

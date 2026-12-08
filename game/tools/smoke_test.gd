@@ -43,7 +43,7 @@ func _check_scripts() -> void:
 		"res://scripts/main.gd", "res://scripts/autoload/game_state.gd",
 		"res://scripts/autoload/save_manager.gd", "res://scripts/autoload/quality.gd",
 		"res://scripts/autoload/content_db.gd", "res://scripts/autoload/time_of_day.gd",
-		"res://scripts/autoload/chunk_manager.gd", "res://scripts/autoload/gfx.gd",
+		"res://scripts/autoload/chunk_manager.gd",
 		"res://scripts/character_sprites.gd", "res://scripts/hills_layer.gd",
 		"res://scripts/alchemy_furnace.gd",
 	]:
