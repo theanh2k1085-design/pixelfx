@@ -111,6 +111,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_weather_mode = (_weather_mode + 1) % 4
 			_apply_weather()
 			hud.toast("Thời tiết: " + ["trời quang", "mưa", "đom đóm", "mưa + đom đóm"][_weather_mode])
+		KEY_J:
+			player.attack()
 
 func _apply_weather() -> void:
 	if _weather == null:
@@ -226,6 +228,11 @@ func _build_player() -> void:
 	companion.follow_target = player
 	companion.position = player.position + Vector2(48, 24)
 	add_child(companion)
+
+	GameState.player_fainted.connect(func():
+		player.global_position = Vector2(512, 512)
+		camera.recenter()
+		hud.toast("Khí huyết cạn kiệt — hồi phục tại làng Vân Khê"))
 
 	modulate = CanvasModulate.new()
 	modulate.color = Color(1, 1, 1)

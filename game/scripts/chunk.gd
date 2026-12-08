@@ -41,6 +41,22 @@ func _ready() -> void:
 		add_child(light)
 
 	_spawn_pickups(cells)
+	_spawn_enemies(cells)
+
+func _spawn_enemies(cells: Array) -> void:
+	# 2 yêu thú/chunk (design/04 §3) — tất định theo toạ độ, tránh nước & khu nhà
+	var ids := ["yeu_xa", "linh_tho"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = (hash(coord) * 17 + 3) & 0x7FFFFFFF
+	for i in 2:
+		var tx := rng.randi_range(2, CHUNK_TILES - 3)
+		var ty := rng.randi_range(2, CHUNK_TILES - 3)
+		if BLOCKED.has(cells[ty][tx]) or _near_house(Vector2(tx, ty) * TILE):
+			continue
+		var data: Dictionary = ContentDB.enemy(ids[rng.randi_range(0, ids.size() - 1)])
+		if data.is_empty():
+			continue
+		Enemy.spawn(self, data, Vector2(tx * TILE + TILE * 0.5, ty * TILE + TILE * 0.5))
 
 func _spawn_pickups(cells: Array) -> void:
 	# 4 vật phẩm/chunk, tất định theo toạ độ — linh thạch & linh thảo (design/04 §1)

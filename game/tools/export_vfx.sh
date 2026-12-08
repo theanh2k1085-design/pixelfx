@@ -20,7 +20,7 @@ LOI='["#0a0f2e","#172a78","#2550d0","#3f8cff","#7cc8ff","#c8f0ff","#e8f6ff","#ff
 node tools/render.mjs \
   arcane/rune-circle arcane/magic-circle-cast arcane/mana-burst arcane/portal \
   fire/spirit-flame lightning/lightning-strike holy/heal-aoe ui/level-up \
-  pickups/gem-spin melee/sword-slash \
+  pickups/gem-spin melee/sword-slash spawn/poof \
   --sheet --no-actor --fps 20 --out "$OUT"
 
 # ambient dài: fps thấp cho sheet gọn (không vượt texture 4096 trên mobile)

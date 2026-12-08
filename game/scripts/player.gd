@@ -74,3 +74,26 @@ func _apply_frame() -> void:
 	var f: Dictionary = _frames[facing][_frame]
 	_sprite.texture = f.tex
 	_sprite.texture_normal = f.norm
+
+# --- Chiến đấu (design/04: vòng lặp ngắn — săn yêu thú) ---
+
+func facing_dir() -> Vector2:
+	match facing:
+		"left":
+			return Vector2.LEFT
+		"right":
+			return Vector2.RIGHT
+		"up":
+			return Vector2.UP
+	return Vector2.DOWN
+
+func attack() -> void:
+	var dir := facing_dir()
+	VfxLibrary.play(get_parent(), "sword-slash", global_position + dir * 34.0 + Vector2(0, -18), facing == "left")
+	var power := 22.0
+	if GameState.active:
+		power += float(GameState.active.stats.get("the_phach", 0)) * 0.02
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var to: Vector2 = e.global_position - global_position
+		if to.length() < 80.0 and to.normalized().dot(dir) > 0.2:
+			e.take_damage(power)

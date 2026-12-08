@@ -12,6 +12,13 @@ func _initialize() -> void:
 	var loot := _load("res://content/loot_tables.json", ["id", "rolls", "entries"])
 	var characters := _load("res://content/characters.json", ["id", "display_name", "gender", "linh_can", "realm", "base_stats"])
 	var quests := _load("res://content/quests.json", ["id", "name", "desc", "type", "reward"])
+	var enemies := _load("res://content/enemies.json", ["id", "name", "hp", "speed", "loot_table"])
+
+	for eid in enemies:
+		var e: Dictionary = enemies[eid]
+		_ref(loot, str(e.get("loot_table", "")), "loot_table", "enemies/%s.loot_table" % eid)
+		if int(e.get("hp", 0)) <= 0:
+			_err("enemies/%s: hp phải > 0" % eid)
 
 	for qid in quests:
 		var q: Dictionary = quests[qid]
@@ -55,8 +62,8 @@ func _initialize() -> void:
 			_ref(items, str(it.get("id", "")), "item", "realms/%s.breakthrough" % rid)
 
 	if errors == 0:
-		print("✅ Content hợp lệ: %d realms, %d items, %d techniques, %d loot, %d characters, %d quests" %
-			[realms.size(), items.size(), techniques.size(), loot.size(), characters.size(), quests.size()])
+		print("✅ Content hợp lệ: %d realms, %d items, %d techniques, %d loot, %d characters, %d quests, %d enemies" %
+			[realms.size(), items.size(), techniques.size(), loot.size(), characters.size(), quests.size(), enemies.size()])
 		quit(0)
 	else:
 		print("❌ Có %d lỗi dữ liệu — xem log trên." % errors)

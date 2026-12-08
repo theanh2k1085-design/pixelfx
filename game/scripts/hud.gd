@@ -149,6 +149,18 @@ func _build_dpad() -> void:
 			camera.recenter())
 	dpad.add_child(home)
 
+	# nút CHÉM — góc phải-dưới (phím J trên desktop)
+	var atk := _make_button("Chém ⚔", Vector2(112, 68))
+	atk.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	atk.offset_left = -128
+	atk.offset_top = -84
+	atk.offset_right = -16
+	atk.offset_bottom = -16
+	atk.pressed.connect(func():
+		if player:
+			player.attack())
+	add_child(atk)
+
 func _build_toast() -> void:
 	_toast_label = Label.new()
 	_toast_label.set_anchors_preset(Control.PRESET_CENTER_TOP)

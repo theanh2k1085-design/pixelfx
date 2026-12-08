@@ -26,6 +26,7 @@ vẽ bằng code — mở lên là chạy, sau đó thay dần bằng art thật
    | F7 | **Mini-game độ kiếp**: giữ "Tụ Linh" → né lôi theo lane (◀▶) → đột phá cảnh giới |
    | F8 | Bật/tắt Dev HUD (fps · draw call · node · RAM · VFX VRAM · tier) |
    | T | Đổi thời tiết: trời quang → mưa → đom đóm → mưa + đom đóm (overlay màn hình) |
+   | J / nút "Chém ⚔" | Chém yêu thú trước mặt (tầm 80 px, sát thương tăng theo Thể phách) |
    | — | Nhặt linh thạch/linh thảo quanh làng (tới gần là tự nhặt) · tracker nhiệm vụ góc trái |
    | Nút "VFX ▶" | Phát lần lượt 18 VFX (12 gốc + 6 biến thể ngũ hành) tại nhân vật |
    | Nút "Chất lượng" | Xoay tier Thấp → Trung → Cao (30/60 fps) |
@@ -58,7 +59,8 @@ game/
 │   ├── items.json           #   vật phẩm / đan dược / pháp bảo
 │   ├── loot_tables.json     #   bảng rơi
 │   ├── characters.json      #   template nam (Lâm Vấn Kiếm) & nữ (Tô Linh Chi)
-│   └── quests.json          #   nhiệm vụ data-driven (collect / realm / flag + thưởng)
+│   ├── quests.json          #   nhiệm vụ data-driven (collect / realm / flag + thưởng)
+│   └── enemies.json         #   yêu thú (hp/speed/loot_table/tu_vi_on_kill)
 ├── assets/
 │   ├── tiles/atlas.png      # tileset 22 ô 32×32 (sinh bởi tools/gen_atlas.py)
 │   ├── chars/               # sprite 2 nhân vật 128×256 (4 hướng × idle 2 frame) + normal map:
@@ -76,6 +78,8 @@ game/
 │   ├── character_sprites.gd # bảng frame sprite 4 hướng + normal map (nạp lazy)
 │   ├── player.gd            # Sprite2D + texture_normal + idle 2 frame, di chuyển 4 hướng
 │   ├── npc.gd               # bạn đồng hành: bám vai chính, tự đổi sprite khi đổi vai
+│   ├── enemy.gd             # yêu thú: lang thang/đuổi/trốn, chết rơi loot theo bảng
+│   ├── pickup.gd            # vật phẩm nhặt trong thế giới (tự nhặt khi tới gần)
 │   ├── breakthrough_minigame.gd  # mini-game độ kiếp (tụ linh + né lôi, F7)
 │   ├── chunk.gd             # chunk 32×32 tile vẽ procedural, tất định theo toạ độ
 │   ├── hills_layer.gd       # đồi parallax (chiều sâu giả lập — design/01 §3.3)

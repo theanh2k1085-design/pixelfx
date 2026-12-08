@@ -1,0 +1,140 @@
+extends CharacterBody2D
+## Enemy — yêu thú trong thế giới mở: đi lang thang, đuổi theo khi thấy player,
+## chạm gây sát thương, chết rơi loot theo loot_tables.json (design/04 §1–3).
+
+class_name Enemy
+
+const WANDER_EVERY := 3.5
+
+var data := {}               # dòng từ content/enemies.json
+var hp := 60
+var _player: Node2D = null
+var _wander_t := 0.0
+var _wander_dir := Vector2.ZERO
+var _hit_flash := 0.0
+var _touch_cd := 0.0
+var _home := Vector2.ZERO
+
+static func spawn(parent: Node, enemy_data: Dictionary, pos: Vector2) -> Enemy:
+	var e := Enemy.new()
+	e.data = enemy_data
+	e.hp = float(enemy_data.get("hp", 50))
+	e.position = pos
+	e._home = pos
+	parent.add_child(e)
+	e.add_to_group("enemies")
+	return e
+
+func _ready() -> void:
+	_player = get_tree().get_first_node_in_group("player")
+	var shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = Vector2(22, 18)
+	shape.shape = rect
+	shape.position = Vector2(0, -10)
+	add_child(shape)
+	collision_layer = 1
+	collision_mask = 1
+
+func _physics_process(delta: float) -> void:
+	_touch_cd = maxf(0.0, _touch_cd - delta)
+	if _player == null:
+		return
+	var to_player := _player.global_position - global_position
+	var aggro := float(data.get("aggro_range", 200))
+	var speed := float(data.get("speed", 70))
+	if to_player.length() < aggro and float(data.get("touch_damage", 0)) > 0.0:
+		velocity = to_player.normalized() * speed           # đuổi
+	elif to_player.length() < aggro * 0.6:
+		velocity = -to_player.normalized() * speed * 0.8    # thỏ: chạy trốn
+	else:
+		_wander_t -= delta
+		if _wander_t <= 0.0:
+			_wander_t = WANDER_EVERY + randf() * 2.0
+			_wander_dir = Vector2.RIGHT.rotated(randf() * TAU)
+		velocity = _wander_dir * speed * 0.45
+	move_and_slide()
+
+	# chạm player gây sát thương (nghỉ 1.2s/lần)
+	if _touch_cd <= 0.0 and to_player.length() < float(data.get("attack_range", 0)) + 12.0:
+		var dmg := float(data.get("touch_damage", 0))
+		if dmg > 0.0:
+			_touch_cd = 1.2
+			GameState.player_take_damage(dmg)
+
+func take_damage(n: float) -> void:
+	hp -= n
+	_hit_flash = 0.18
+	queue_redraw()
+	if hp <= 0.0:
+		_die()
+
+func _die() -> void:
+	VfxLibrary.play(get_parent(), "poof", global_position + Vector2(0, -14))
+	_roll_loot()
+	if GameState.active:
+		GameState.active.tu_vi += float(data.get("tu_vi_on_kill", 0))
+	GameState.check_quests()
+	queue_free()
+
+func _roll_loot() -> void:
+	var table := ContentDB.loot_table(str(data.get("loot_table", "")))
+	if table.is_empty():
+		return
+	var rolls := table.get("rolls", [1, 1])
+	var times := randi_range(int(rolls[0]), int(rolls[1]))
+	for i in times:
+		var entry := _weighted_pick(table.get("entries", []))
+		if entry.is_empty():
+			continue
+		var count: Array = entry.get("count", [1, 1])
+		var p := Pickup.new()
+		p.setup(str(entry.get("item", "")), randi_range(int(count[0]), int(count[1])))
+		p.position = position + Vector2(randf_range(-20, 20), randf_range(-16, 16))
+		get_parent().add_child(p)
+
+func _weighted_pick(entries: Array) -> Dictionary:
+	var total := 0
+	for e in entries:
+		total += int(e.get("weight", 0))
+	if total <= 0:
+		return {}
+	var roll := randi_range(1, total)
+	for e in entries:
+		roll -= int(e.get("weight", 0))
+		if roll <= 0:
+			return e
+	return {}
+
+func _process(delta: float) -> void:
+	_hit_flash = maxf(0.0, _hit_flash - delta)
+	queue_redraw()
+
+func _draw() -> void:
+	var body := Color8(int(data.get("body", [82, 42, 62])[0]),
+		int(data.get("body", [82, 42, 62])[1]), int(data.get("body", [82, 42, 62])[2]))
+	var belly := Color8(int(data.get("belly", [150, 96, 110])[0]),
+		int(data.get("belly", [150, 96, 110])[1]), int(data.get("belly", [150, 96, 110])[2]))
+	var s := float(data.get("size", 1.0))
+	if _hit_flash > 0.0:
+		body = body.lerp(Color(1, 1, 1), 0.7)
+	# bóng
+	draw_circle(Vector2(0, 0), 11 * s, Color(0, 0, 0, 0.22))
+	# thân xoắn (xà) hoặc thân tròn (thỏ)
+	if str(data.get("id", "")) == "yeu_xa":
+		for i in 5:
+			var p := Vector2(sin(float(i) * 1.1 + Time.get_ticks_msec() * 0.002) * 10.0 * s, -6.0 - i * 5.0 * s)
+			draw_circle(p, (7.0 - i * 0.7) * s, body)
+		draw_circle(Vector2(0, -34 * s), 8 * s, body)                      # đầu
+		draw_circle(Vector2(-3 * s, -36 * s), 2.0 * s, Color8(240, 220, 90))  # mắt
+		draw_circle(Vector2(3 * s, -36 * s), 2.0 * s, Color8(240, 220, 90))
+	else:
+		draw_circle(Vector2(0, -12 * s), 11 * s, body)                     # thân
+		draw_circle(Vector2(0, -26 * s), 7 * s, body)                      # đầu
+		draw_rect(Rect2(-6 * s, -44 * s, 4 * s, 12 * s), body)             # tai
+		draw_rect(Rect2(2 * s, -44 * s, 4 * s, 12 * s), body)
+		draw_circle(Vector2(0, -10 * s), 6 * s, belly)
+	# thanh máu
+	if hp < float(data.get("hp", 50)):
+		draw_rect(Rect2(-14, -52 * s, 28, 4), Color(0, 0, 0, 0.5))
+		draw_rect(Rect2(-14, -52 * s, 28.0 * clampf(hp / float(data.get("hp", 50)), 0.0, 1.0), 4), Color8(220, 80, 70))

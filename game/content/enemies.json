@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "enemies": [
+    {
+      "id": "yeu_xa",
+      "name": "Yêu Xà",
+      "hp": 60,
+      "speed": 72,
+      "touch_damage": 8,
+      "aggro_range": 230,
+      "attack_range": 40,
+      "loot_table": "yeu_xa_huyen_coc",
+      "tu_vi_on_kill": 40,
+      "body": [82, 42, 62],
+      "belly": [150, 96, 110],
+      "size": 1.0
+    },
+    {
+      "id": "linh_tho",
+      "name": "Linh Thỏ",
+      "hp": 25,
+      "speed": 110,
+      "touch_damage": 0,
+      "aggro_range": 170,
+      "attack_range": 0,
+      "loot_table": "linh_thao_linh_dien",
+      "tu_vi_on_kill": 12,
+      "body": [210, 205, 225],
+      "belly": [240, 238, 248],
+      "size": 0.8
+    }
+  ]
+}

@@ -11,6 +11,7 @@ var dirty_chunks := {}           # "chunk:x,y" -> Dictionary state đã đổi
 
 signal active_changed(c: CharacterData)
 signal quest_completed(quest: Dictionary)
+signal player_fainted
 
 var quest_done := {}               # id -> true
 var _check_accum := 0.0
@@ -67,6 +68,17 @@ func add_item(id: String, n: int) -> void:
 			return
 	active.inventory.append({"id": id, "count": n})
 	check_quests()
+
+# --- Sát thương (yêu thú chạm người) ---
+
+func player_take_damage(n: float) -> void:
+	if active == null or n <= 0.0:
+		return
+	var kh := maxf(0.0, float(active.stats.get("khi_huyet", 100)) - n)
+	active.stats["khi_huyet"] = kh
+	if kh <= 0.0:
+		active.stats["khi_huyet"] = float(active.stats.get("khi_huyet_max", 100)) * 0.5
+		player_fainted.emit()
 
 # --- Nhiệm vụ (data-driven, design/04 §1) ---
 
