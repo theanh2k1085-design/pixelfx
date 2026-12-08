@@ -37,6 +37,11 @@ func load_game(slot := "slot1") -> Error:
 func has_save(slot := "slot1") -> bool:
 	return FileAccess.file_exists("user://saves/%s.json" % slot)
 
+func erase(slot := "slot1") -> void:
+	var path := "user://saves/%s.json" % slot
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
 func _migrate(s: Dictionary) -> Dictionary:
 	var v := int(s.get("schema", 1))
 	# Chuỗi migrate tuần tự khi bump schema. Ví dụ:

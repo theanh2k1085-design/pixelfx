@@ -15,6 +15,7 @@ signal player_fainted
 signal player_damaged(amount: float)
 
 var quest_done := {}               # id -> true
+var kill_counts := {}              # enemy id (hoặc "*") -> số đã hạ
 var _check_accum := 0.0
 
 var _autosave_accum := 0.0
@@ -146,6 +147,8 @@ func _quest_ok(q: Dictionary) -> bool:
 			return int(r.get("order", 0)) >= int(ContentDB.realm(str(q.get("realm", ""))).get("order", 0))
 		"flag":
 			return bool(flags.get(str(q.get("flag", "")), false))
+		"kill":
+			return int(kill_counts.get(str(q.get("enemy", "*")), 0)) >= int(q.get("count", 1))
 	return false
 
 func _quest_progress(q: Dictionary) -> String:
@@ -156,7 +159,15 @@ func _quest_progress(q: Dictionary) -> String:
 			return ContentDB.realm(str(q.get("realm", ""))).get("name", "")
 		"flag":
 			return "0/1"
+		"kill":
+			return "%d/%d" % [int(kill_counts.get(str(q.get("enemy", "*")), 0)), int(q.get("count", 1))]
 	return ""
+
+## Ghi nhận 1 lần hạ quái (enemy.gd gọi lúc chết) — chạy quest type "kill".
+func register_kill(enemy_id: String) -> void:
+	kill_counts[enemy_id] = int(kill_counts.get(enemy_id, 0)) + 1
+	kill_counts["*"] = int(kill_counts.get("*", 0)) + 1
+	check_quests()
 
 # --- Snapshot / hồi phục cho Save (chỉ dữ liệu thuần, không lưu node) ---
 
@@ -168,6 +179,7 @@ func snapshot() -> Dictionary:
 		"party": party.map(func(c): return c.to_dict()),
 		"flags": flags,
 		"quest_done": quest_done,
+		"kill_counts": kill_counts,
 		"chunk_state": dirty_chunks,
 	}
 
@@ -176,6 +188,7 @@ func apply(state: Dictionary) -> void:
 	world_seed = int(state.get("world_seed", world_seed))
 	flags = state.get("flags", {})
 	quest_done = state.get("quest_done", {})
+	kill_counts = state.get("kill_counts", {})
 	dirty_chunks = state.get("chunk_state", {})
 	var rows = state.get("party", [])
 	party.clear()

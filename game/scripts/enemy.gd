@@ -5,6 +5,7 @@ extends CharacterBody2D
 class_name Enemy
 
 const WANDER_EVERY := 3.5
+const RESPAWN_SEC := 75.0          # quái hồi sinh tại chỗ sau ~1 phút rưỡi
 
 var data := {}               # dòng từ content/enemies.json
 var hp := 60
@@ -14,6 +15,8 @@ var _wander_dir := Vector2.ZERO
 var _hit_flash := 0.0
 var _touch_cd := 0.0
 var _home := Vector2.ZERO
+var _dead := false
+var _respawn_t := 0.0
 
 static func spawn(parent: Node, enemy_data: Dictionary, pos: Vector2) -> Enemy:
 	var e := Enemy.new()
@@ -37,6 +40,8 @@ func _ready() -> void:
 	collision_mask = 1
 
 func _physics_process(delta: float) -> void:
+	if _dead:
+		return
 	_touch_cd = maxf(0.0, _touch_cd - delta)
 	if _player == null:
 		return
@@ -63,6 +68,8 @@ func _physics_process(delta: float) -> void:
 			GameState.player_take_damage(dmg)
 
 func take_damage(n: float) -> void:
+	if _dead:
+		return
 	hp -= n
 	_hit_flash = 0.18
 	FloatText.spawn(get_parent(), global_position + Vector2(0, -34), str(int(n)), Color8(255, 224, 130))
@@ -77,8 +84,21 @@ func _die() -> void:
 	_roll_loot()
 	if GameState.active:
 		GameState.active.tu_vi += float(data.get("tu_vi_on_kill", 0))
-	GameState.check_quests()
-	queue_free()
+	GameState.register_kill(str(data.get("id", "")))
+	# ẩn đi, hồi sinh tại chỗ sau RESPAWN_SEC (giữ vùng săn luôn có quái)
+	_dead = true
+	_respawn_t = RESPAWN_SEC
+	visible = false
+	collision_layer = 0
+	collision_mask = 0
+
+func _respawn() -> void:
+	hp = float(data.get("hp", 50))
+	_dead = false
+	visible = true
+	collision_layer = 1
+	collision_mask = 1
+	position = _home
 
 func _roll_loot() -> void:
 	var table := ContentDB.loot_table(str(data.get("loot_table", "")))
@@ -110,6 +130,11 @@ func _weighted_pick(entries: Array) -> Dictionary:
 	return {}
 
 func _process(delta: float) -> void:
+	if _dead:
+		_respawn_t -= delta
+		if _respawn_t <= 0.0:
+			_respawn()
+		return
 	_hit_flash = maxf(0.0, _hit_flash - delta)
 	queue_redraw()
 

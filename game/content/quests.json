@@ -34,6 +34,24 @@
       "type": "flag",
       "flag": "thien_kiep_done",
       "reward": { "tu_vi": 300, "items": [{ "id": "phu_toc", "count": 3 }] }
+    },
+    {
+      "id": "diet_xa_yeu",
+      "name": "Diệt Xà Yêu",
+      "desc": "Hạ 3 Yêu Xà quanh làng Vân Khê.",
+      "type": "kill",
+      "enemy": "yeu_xa",
+      "count": 3,
+      "reward": { "tu_vi": 250, "items": [{ "id": "linh_thach_ha", "count": 5 }] }
+    },
+    {
+      "id": "san_tho_linh",
+      "name": "Săn Linh Thỏ",
+      "desc": "Hạ 4 Linh Thỏ để tích lũy tu vi.",
+      "type": "kill",
+      "enemy": "linh_tho",
+      "count": 4,
+      "reward": { "tu_vi": 150, "items": [{ "id": "thao_linh_chi", "count": 2 }] }
     }
   ]
 }

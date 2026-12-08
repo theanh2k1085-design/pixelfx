@@ -6,6 +6,7 @@ const FILES := ["click", "pickup", "hit", "die", "slash", "levelup", "quest", "f
 const POOL := 6
 
 var enabled := true
+var volume_scale := 0.8             # 0..1 — SettingsPopup chỉnh
 var _players: Array = []
 var _streams := {}
 
@@ -30,7 +31,7 @@ func _on_faint() -> void:
 	play("faint")
 
 func play(sfx_name: String, volume_db: float = 0.0, pitch_var: float = 0.06) -> void:
-	if not enabled or not _streams.has(sfx_name):
+	if not enabled or not _streams.has(sfx_name) or volume_scale <= 0.01:
 		return
 	var target: AudioStreamPlayer = null
 	for p in _players:
@@ -40,6 +41,6 @@ func play(sfx_name: String, volume_db: float = 0.0, pitch_var: float = 0.06) -> 
 	if target == null:
 		target = _players[0]           # hết slot thì cướp player đầu
 	target.stream = _streams[sfx_name]
-	target.volume_db = volume_db
+	target.volume_db = volume_db + linear_to_db(maxf(volume_scale, 0.01))
 	target.pitch_scale = 1.0 + randf_range(-pitch_var, pitch_var)
 	target.play()

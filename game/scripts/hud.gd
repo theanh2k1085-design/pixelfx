@@ -11,6 +11,8 @@ var _toast_label: Label = null
 var _toast_timer := 0.0
 var _quest_label: Label = null
 var _quest_accum := 0.0
+var _hint_step := 0                 # gợi ý tân thủ (3 toast đầu game)
+var _hint_t := 0.0
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -37,6 +39,15 @@ func _process(delta: float) -> void:
 		if _toast_timer <= 0.0 and _toast_label:
 			_toast_label.visible = false
 	_quest_accum += delta
+	# gợi ý tân thủ — 3 toast cách nhau ~8s
+	if _hint_step < 3:
+		_hint_t += delta
+		if _hint_t >= 2.5 + _hint_step * 8.0:
+			_hint_t = 0.0
+			toast(["Vuốt 1 ngón ngắm cảnh · Chụm 2 ngón để zoom",
+				"Nhặt Linh Thạch / Linh Thảo quanh làng (xem tracker bên trái)",
+				"Đến lò 🔥 trước nhà (E) để luyện đan · F7 độ kiếp · J chém"][_hint_step])
+			_hint_step += 1
 	if _quest_accum >= 1.0 and _quest_label:
 		_quest_accum = 0.0
 		var lines := PackedStringArray(["— NHIỆM VỤ —"])
@@ -111,6 +122,12 @@ func _build_top_bar() -> void:
 			VfxLibrary.play(player.get_parent(), vfx_name, player.global_position + Vector2(0, -30))
 			toast("VFX: " + vfx_name))
 	top.add_child(b_vfx)
+
+	var b_set := _make_button("⚙", Vector2(48, 48))
+	b_set.pressed.connect(func():
+		var pop := SettingsPopup.new()
+		add_child(pop))
+	top.add_child(b_set)
 
 var _vfx_idx := -1
 

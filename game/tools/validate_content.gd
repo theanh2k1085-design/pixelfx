@@ -48,6 +48,11 @@ func _initialize() -> void:
 			"flag":
 				if str(q.get("flag", "")) == "":
 					_err("quests/%s: thiếu flag" % qid)
+			"kill":
+				if str(q.get("enemy", "")) != "":
+					_ref(enemies, str(q.get("enemy", "")), "enemy", "quests/%s.enemy" % qid)
+				if int(q.get("count", 0)) <= 0:
+					_err("quests/%s: count phải > 0" % qid)
 			_:
 				_err("quests/%s: type không hợp lệ '%s'" % [qid, str(q.get("type", ""))])
 		for it in q.get("reward", {}).get("items", []):
