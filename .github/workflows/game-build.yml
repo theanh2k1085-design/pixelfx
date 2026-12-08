@@ -54,8 +54,26 @@ jobs:
             sed -i 's|keystore/release=""|keystore/release="/tmp/release.keystore"|' game/export_presets.cfg
           fi
 
+      - name: Ensure Android export templates (tự tải nếu container thiếu)
+        run: |
+          RAW="$(godot --version | head -n1)"
+          VER="${RAW%%.official*}"
+          TPL="$HOME/.local/share/godot/export_templates/$VER"
+          echo "godot=$RAW tpl_dir=$TPL"
+          if [ ! -d "$TPL" ]; then
+            TAG="$(echo "$VER" | sed 's/\.stable$/-stable/')"
+            echo "Templates missing — downloading $TAG ..."
+            curl -fsSL -o /tmp/tpl.tpz "https://github.com/godotengine/godot/releases/download/${TAG}/Godot_v${TAG}_export_templates.tpz"
+            python3 -c "import zipfile,os,shutil;ver=os.popen('godot --version | head -n1').read().strip().split('.official')[0];dst=os.path.expanduser('~/.local/share/godot/export_templates/')+ver;os.makedirs(dst,exist_ok=True);z=zipfile.ZipFile('/tmp/tpl.tpz');[shutil.move(z.extract(n,'/tmp/tpl'),dst+'/'+os.path.basename(n)) for n in z.namelist() if n.startswith('templates/') and not n.endswith('/')]"
+          fi
+          ls "$TPL" | head -8
+
       - name: Export APK (debug)
-        run: godot --headless --path game --export-debug "Android" build/tutien-debug.apk
+        run: |
+          mkdir -p build
+          godot --headless --path game --export-debug "Android" build/tutien-debug.apk
+          ls -la build/
+          test -s build/tutien-debug.apk
 
       - uses: actions/upload-artifact@v4
         with:

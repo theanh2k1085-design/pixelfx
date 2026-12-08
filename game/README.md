@@ -4,6 +4,10 @@ Skeleton **chạy được ngay** của tựa game tu tiên pixel art / HD-2D, t
 [`../design/`](../design/README.md). Không cần asset nhị phân: thế giới demo, nhân vật, UI đều
 vẽ bằng code — mở lên là chạy, sau đó thay dần bằng art thật.
 
+> **🧪 Test ngay:** xem [`TESTPLAN.md`](TESTPLAN.md) — tải APK từ GitHub Actions
+> (tab Actions → run `game-build` → Artifacts → `tutien-apk`) hoặc mở Godot 4 → Play.
+> Gửi ảnh lỗi kèm **số bước** (VD "C3") trong TESTPLAN để sửa và nâng cấp tiếp.
+
 ## Yêu cầu
 
 - **Godot 4.4+** (renderer Mobile — khớp khi export Android) — https://godotengine.org
