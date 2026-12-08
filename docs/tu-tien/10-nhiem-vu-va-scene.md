@@ -541,7 +541,7 @@ sai:   panel.SetActive(false)          → OnEnable không chạy → không nh�
 >
 > | File | Dòng | Nội dung |
 > |---|---|---|
-> | `Editor/PlayableSceneBuilder.cs` | ~2.100 | 62 hàm: `Build()`, `BuildEnvironment()`, `BuildPlayer()`, `BuildSystems()`, `BuildUI()`, 5 hàm `Build*Panel()`, `WirePlayer()`, `EnsureLayers()`, `SaveSpriteAsset()`, `SetField()` |
+> | `Editor/PlayableSceneBuilder.cs` | 2.204 | 64 hàm: `Build()`, `BuildEnvironment()`, `BuildPlayer()`, `BuildSystems()`, `BuildUI()`, 5 hàm `Build*Panel()`, `WirePlayer()`, `EnsureLayers()`, `SaveSpriteAsset()`, `SetField()` |
 > | `Editor/QuestSeeder.cs` | ~186 | 7 nhiệm vụ + `CreateQuest()` + `EnsureFolder()` |
 > | `Scripts/UI/SimpleButtonTint.cs` | ~70 | phản hồi chạm cho nút tự sinh (không cần sprite trạng thái) |
 >

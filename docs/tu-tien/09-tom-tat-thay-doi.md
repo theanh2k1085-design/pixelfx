@@ -102,7 +102,7 @@ trống, lò đan không có đan phương, shop không có hàng. `ContentSeede
 | **Tu Tiên ▸ 5b** | Xoá sạch nội dung mẫu (có hộp thoại xác nhận) |
 | **Tu Tiên ▸ 5c** | 7 `QuestSO` nối chuỗi tân thủ + gán vào `GameBalance.quests` |
 | **Tu Tiên ▸ 5d** | Xoá nhiệm vụ do seeder tạo |
-| **Tu Tiên ▸ 6** | **Sinh scene chơi được** (`PlayableSceneBuilder`, ~2.100 dòng) |
+| **Tu Tiên ▸ 6** | **Sinh scene chơi được** (`PlayableSceneBuilder`, 2.204 dòng) |
 | **Tu Tiên ▸ 6b** | Sinh scene ở thư mục tuỳ chọn |
 
 `DebugConsole` bù phần còn lại: test trên máy thật cần cộng tiền/nhảy bậc mà không có Console —
@@ -121,7 +121,7 @@ không chứa** (không thể bị lợi dụng).
 | `Scripts/Core/QuestManager.cs` | ~575 | Singleton, 5 event hook, cộng dồn, hoàn thành, thưởng, save/load, `DebugDumpState()` |
 | `Scripts/UI/QuestPanelUI.cs` | ~330 | Panel + tracker HUD; tách host/content để tracker chạy khi panel đóng |
 | `Scripts/UI/SimpleButtonTint.cs` | ~70 | Phản hồi chạm (nhún + đổi màu) cho nút tự sinh |
-| `Editor/PlayableSceneBuilder.cs` | ~2.100 | Sinh scene ~120 GameObject + gán reference bằng `SerializedObject` |
+| `Editor/PlayableSceneBuilder.cs` | 2.204 | Sinh scene ~120 GameObject + gán reference bằng `SerializedObject` |
 | `Editor/QuestSeeder.cs` | ~186 | 7 nhiệm vụ tân thủ nối chuỗi |
 
 ### 4d.2. File sửa (đợt 2)
@@ -160,11 +160,92 @@ không chứa** (không thể bị lợi dụng).
 
 ---
 
+## 4e. ĐỢT 3 — "Máy không có Unity vẫn ra APK"
+
+### 4e.1. Vấn đề
+
+Yêu cầu: *"Máy không có Unity, làm tiếp và biến thành APK."*
+
+Hai rào chắn thật:
+
+1. **Repo chưa phải Unity project.** Trước đợt này chỉ có `Assets/_Project/` — muốn mở phải
+   "tạo project 2D URP mới rồi copy Assets vào", tức là **vẫn phải có Unity**. Vòng luẩn quẩn.
+2. **APK là đầu ra của Unity + Android SDK.** Không có bộ công cụ đó thì không ai tạo được
+   `.apk` thật — kể cả AI. Nói khác đi là nói dối.
+
+### 4e.2. Giải pháp: 3 tầng
+
+| Tầng | Việc | File |
+|---|---|---|
+| **1. Project tự chứa** | Thêm `Packages/manifest.json` + 16 `ProjectSettings/*` → mở thẳng bằng Unity Hub, **không tạo project mới** | `tutien/unity-project/Packages/` `ProjectSettings/` |
+| **2. Build 1 cú bấm** | Menu `▸ 8` tự chạy Import → Seed → Scene → PlayerSettings → Build. Có cả CLI (`build-apk.sh`) | `Editor/BuildAndroid.cs`, `tutien/build-apk.sh` |
+| **3. Build trên cloud** | GitHub Actions dùng Unity miễn phí (GameCI) → tải `.apk` từ tab Actions. **Không cài gì trên máy** | `.github/workflows/build-apk.yml` |
+
+### 4e.3. File mới (đợt 3) — 4 file Editor
+
+| File | Dòng | Vì sao phải có |
+|---|---:|---|
+| `Editor/BuildAndroid.cs` | 645 | Build APK/AAB; 16 method tĩnh gồm 6 entry point cho CLI/CI. Ép `Exit(0/1)` để CI không báo xanh sai |
+| `Editor/AssetImportSetup.cs` | 213 | Tự đặt atlas `Read/Write + Point + no-nén`. Thiếu bước này: **Editor có FX, APK không có** — lỗi khó đoán nhất |
+| `Editor/IconGenerator.cs` | 344 | Vẽ 6 icon PNG bằng code (`EncodeToPNG`, không dùng `System.Drawing`) + gán đúng thứ tự `SetIconsForTargetGroup` |
+| `Editor/EditorDialogs.cs` | 59 | `DisplayDialog` trả `false` ngay trong `-batchmode` → mọi `if (!dialog) return;` **âm thầm bỏ bước** trên CI |
+
+### 4e.4. File sửa (đợt 3)
+
+| File | Thay đổi |
+|---|---|
+| `Editor/PlayableSceneBuilder.cs` | Thêm `EnsurePlayableScene()` (idempotent, tự import+seed nếu thiếu) + `BuildFromCommandLine()` (Exit 0/1); 2.204 dòng |
+| `Editor/RealmTableImporter.cs` | `DefaultCsv` → `public const DefaultCsvPath` để builder/CI dùng lại |
+| `Editor/ContentSeeder.cs` · `QuestSeeder.cs` | `DisplayDialog` → `EditorDialogs.*` (an toàn batchmode) |
+| `ProjectSettings/ProjectSettings.asset` | `AndroidTargetArchitectures 2 → 3` (ARMv7+ARM64); `il2cppCompilerConfiguration Android 0 → 1` (Release) |
+| `.gitignore` | Thêm `Library/`, `Temp/`, `Builds/`, `*.apk`, `*.aab`, `*.keystore`, `keystore/` |
+| `05-tham-chieu-code.md` | §4.14 (4 file Editor mới) + §4.15 **bảng "yêu cầu → nơi hiện thực"** |
+| `07-build-va-publish.md` | Cảnh báo đầu chương: chưa có Unity → đọc chương 11; version 0.1.0 → 0.4.0 |
+| `02-quy-chuan-pixel-art.md` | Player Settings khớp scaffolding (0.4.0/4, ARMv7+ARM64) |
+|  `08-ke-hoach-30-ngay.md` | Ngày 5 dùng menu 7; thêm rủi ro "máy không có Unity" |
+
+### 4e.5. Tài liệu mới
+
+| File | Nội dung |
+|---|---|
+| `11-build-apk-khong-can-unity.md` | 389 dòng: 3 đường ra APK, GitHub Actions từng bước, bảng chẩn đoán 11 lỗi build, vì sao Built-in 2D thay URP, những gì **chưa** có trong APK đầu |
+
+### 4e.6. Điều **không** làm được — và đã nói rõ
+
+- ❌ **Không tạo ra file `.apk` trong repo này.** Không có Unity/Android SDK/JDK/NDK trong môi
+  trường soạn code. Đã ghi rõ ở đầu chương 11 và trong `tutien/README.md`.
+- ❌ **Chưa biên dịch C#.** 58 file đã qua lexer (0 lỗi cú pháp) và đối chiếu chéo mọi API
+  gọi giữa các file, nhưng chưa qua `csc`. Lần mở Unity đầu tiên là lần kiểm chứng thật.
+- ❌ **16 file `ProjectSettings/` viết tay**, không do Unity xuất. Các khoá quan trọng đã đối
+  chiếu, nhưng Unity sẽ tự chuẩn hoá (thêm khoá thiếu, đổi format) khi mở lần đầu.
+
+---
+
 ## 5. Việc còn lại (theo thứ tự)
 
-1. Mở Unity 6 LTS, chép `tutien/unity-project/Assets/_Project`, cài 4 package (Ch.2).
-2. Chạy menu **Tu Tiên ▸ 1 → 5 → 5c → 2** (import → seed → seed nhiệm vụ → validate).
-3. Chạy **Tu Tiên ▸ 6** để có scene chơi được, bấm Play kiểm tra; **hoặc** làm
-   **Giai đoạn 1 → 8** trong `04-lo-trinh-8-giai-doan.md` nếu muốn dựng tay.
-4. Khi có lỗi biên dịch: so tên file/thành viên với `05-tham-chieu-code.md` (bảng API từng script).
-5. Build theo `07-build-va-publish.md`, đo theo `06-toi-uu-android.md`.
+### Nếu máy **có** Unity
+
+1. Cài Unity **2022.3.62f1** + module Android (SDK/NDK/OpenJDK) — xem chương 11 §2.1.
+2. Unity Hub ▸ **Add** ▸ chọn `tutien/unity-project` (**không** tạo project mới).
+3. Menu **Tu Tiên ▸ 8. Pipeline đầy đủ** → có `.apk` sau ~4 phút. Hoặc đi từng bước:
+   **▸ 1 → 5 → 5c → 2 → 6 → 6c → 9 → 7**.
+4. Cài lên máy thật, chơi 2 phút, ghi lại lỗi. Sửa xong build lại bằng **▸ 7**.
+5. Khi có lỗi biên dịch: so tên file/thành viên với `05-tham-chieu-code.md` (API từng script).
+6. Đo hiệu năng theo `06-toi-uu-android.md`; publish theo `07-build-va-publish.md`.
+
+### Nếu máy **không** có Unity
+
+1. Push repo lên GitHub (repo public để miễn phí phút Actions).
+2. Tạo secret `UNITY_LICENSE` (Unity Personal, miễn phí) — chương 11 §1.1.b.
+3. Tab **Actions** ▸ "Build Android APK" ▸ **Run workflow** ▸ chọn `apk-release`.
+4. Đợi ~20–25 phút ▸ tải `.apk` ở mục **Artifacts** ▸ cài lên điện thoại.
+
+### Việc của dự án (sau khi có APK chạy được)
+
+| # | Việc | Ghi chú |
+|---|---|---|
+| 1 | Thay sprite placeholder bằng art thật | Quy chuẩn PPU 16, 16×16 — chương 2 |
+| 2 | Thêm âm thanh | Chưa có file audio; gắn trong `PlayableSceneBuilder` (tìm `// AUDIO`) |
+| 3 | Font tiếng Việt cho TMP | Chương 2 §2.4 |
+| 4 | Menu chính + chọn nhân vật | Hiện vào thẳng gameplay |
+| 5 | Keystore riêng + AAB khi lên Play Store | Chương 7 §7.2, §7.4 |

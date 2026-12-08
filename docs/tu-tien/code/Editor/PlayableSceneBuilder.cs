@@ -67,6 +67,99 @@ namespace TuTien.EditorTools
         [MenuItem("Tu Tiên/6. Tạo Scene Chơi Được (Demo)", priority = 60)]
         public static void BuildDefault() => Build(ScenePath);
 
+        /// <summary>
+        /// ENTRY POINT CHO DÒNG LỆNH / CI:
+        ///   Unity -quit -batchmode -projectPath . -executeMethod \
+        ///         TuTien.EditorTools.PlayableSceneBuilder.BuildFromCommandLine
+        ///
+        /// Tự làm mọi bước cần thiết theo thứ tự đúng, rồi thoát với code 0/1 để CI biết
+        /// thành/bại. Không hiện hộp thoại (batchmode không có UI).
+        /// </summary>
+        public static void BuildFromCommandLine()
+        {
+            bool ok = false;
+            try
+            {
+                ok = EnsurePlayableScene();
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[SceneBuilder] Ngoại lệ: {e}");
+            }
+
+            Debug.Log(ok
+                ? "[SceneBuilder] ✅ BuildFromCommandLine xong."
+                : "[SceneBuilder] ❌ BuildFromCommandLine thất bại.");
+
+            EditorApplication.Exit(ok ? 0 : 1);
+        }
+
+        /// <summary>
+        /// ĐẢM BẢO CÓ SCENE CHƠI ĐƯỢC — làm mọi bước theo ĐÚNG thứ tự phụ thuộc.
+        ///
+        /// Thứ tự này KHÔNG tuỳ tiện, nó theo chuỗi phụ thuộc dữ liệu:
+        ///   CSV → RealmSO + GameBalance   (GameBalance là gốc, mọi thứ cần nó)
+        ///       → ItemSO/ManualSO/RecipeSO (cần GameBalance để ghi vào registry)
+        ///       → QuestSO                 (nhiệm vụ tham chiếu item/cảnh giới)
+        ///       → Scene                   (scene tham chiếu tất cả ở trên)
+        ///
+        /// Dùng chung cho: menu 6, menu 8 (pipeline), -executeMethod, và BuildAndroid.
+        /// Trả về true nếu scene tồn tại sau khi chạy.
+        /// </summary>
+        public static bool EnsurePlayableScene()
+        {
+            if (File.Exists(ScenePath))
+            {
+                Debug.Log($"[SceneBuilder] Scene đã có: {ScenePath}");
+                AssetImportSetup.EnsureAll(markDone: false);
+                return true;
+            }
+
+            // 1. Import CSV → RealmSO + GameBalance (nếu chưa có)
+            GameBalance gb = AssetDatabase.LoadAssetAtPath<GameBalance>(DataFolder + "/GameBalance.asset");
+            if (gb == null)
+            {
+                Debug.Log("[SceneBuilder] Chưa có GameBalance — chạy RealmTableImporter…");
+                RealmTableImporter.Import(RealmTableImporter.DefaultCsvPath);
+                AssetDatabase.Refresh();
+                gb = AssetDatabase.LoadAssetAtPath<GameBalance>(DataFolder + "/GameBalance.asset");
+            }
+
+            if (gb == null)
+            {
+                Debug.LogError("[SceneBuilder] Không import được GameBalance từ CSV. " +
+                               "Kiểm tra Assets/_Project/Resources/Data/bang-canh-gioi.csv");
+                return false;
+            }
+
+            // 2. Seed vật phẩm / công pháp (nếu registry rỗng)
+            if (gb.items == null || gb.items.Length == 0)
+            {
+                Debug.Log("[SceneBuilder] Registry rỗng — chạy ContentSeeder…");
+                ContentSeeder.SeedAll();
+                AssetDatabase.Refresh();
+            }
+
+            // 3. Seed nhiệm vụ (nếu chưa có)
+            if (gb.quests == null || gb.quests.Length == 0)
+            {
+                Debug.Log("[SceneBuilder] Chưa có nhiệm vụ — chạy QuestSeeder…");
+                QuestSeeder.SeedQuests();
+                AssetDatabase.Refresh();
+            }
+
+            // 4. Cấu hình import (atlas readable — xem AssetImportSetup)
+            AssetImportSetup.EnsureAll(markDone: true);
+
+            // 5. Dựng scene
+            Build(ScenePath);
+            AssetDatabase.Refresh();
+
+            bool ok = File.Exists(ScenePath);
+            if (!ok) Debug.LogError("[SceneBuilder] Không tạo được file scene.");
+            return ok;
+        }
+
         [MenuItem("Tu Tiên/6b. Tạo Scene Demo ở thư mục tuỳ chọn…", priority = 61)]
         public static void BuildCustom()
         {
@@ -80,8 +173,8 @@ namespace TuTien.EditorTools
             // Unity KHÔNG lưu được scene ngoài thư mục Assets — chặn sớm thay vì lỗi giữa chừng.
             if (!dir.StartsWith("Assets"))
             {
-                EditorUtility.DisplayDialog("Sai thư mục",
-                    "Scene phải nằm trong thư mục Assets của project.\nBạn đã chọn:\n" + dir, "OK");
+                EditorDialogs.Error("Sai thư mục",
+                    "Scene phải nằm trong thư mục Assets của project.\nBạn đã chọn:\n" + dir);
                 return;
             }
 
@@ -172,16 +265,18 @@ namespace TuTien.EditorTools
             GameBalance gb = AssetDatabase.LoadAssetAtPath<GameBalance>(DataFolder + "/GameBalance.asset");
             if (gb == null)
             {
-                EditorUtility.DisplayDialog("Thiếu GameBalance",
+                // Dùng EditorDialogs (không phải DisplayDialog) — khi chạy batchmode/CI
+                // hộp thoại không có ai bấm sẽ trả về ngay và build fail mà không rõ lý do.
+                EditorDialogs.Error("Thiếu GameBalance",
                     "Chưa có Resources/Data/GameBalance.asset.\n\n" +
-                    "Chạy trước:\n  Tu Tiên ▸ 1. Import Realm Table (CSV)\n  Tu Tiên ▸ 5. Seed Content Mẫu", "OK");
+                    "Chạy trước:\n  Tu Tiên ▸ 1. Import Realm Table (CSV)\n  Tu Tiên ▸ 5. Seed Content Mẫu");
                 return;
             }
             if (gb.realms == null || gb.realms.Length < 10)
             {
-                EditorUtility.DisplayDialog("Bảng cảnh giới chưa đủ",
+                EditorDialogs.Error("Bảng cảnh giới chưa đủ",
                     $"GameBalance chỉ có {(gb.realms == null ? 0 : gb.realms.Length)}/10 RealmSO.\n" +
-                    "Chạy lại: Tu Tiên ▸ 1. Import Realm Table (CSV)", "OK");
+                    "Chạy lại: Tu Tiên ▸ 1. Import Realm Table (CSV)");
                 return;
             }
             if (gb.items == null || gb.items.Length == 0)

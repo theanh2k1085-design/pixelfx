@@ -34,9 +34,9 @@ namespace TuTien.EditorTools
         {
             if (!File.Exists(GbPath))
             {
-                EditorUtility.DisplayDialog("Thiếu GameBalance",
+                EditorDialogs.Error("Thiếu GameBalance",
                     "Chưa có Resources/Data/GameBalance.asset.\n" +
-                    "Chạy trước: Tu Tiên ▸ 1. Import Realm Table (CSV).", "OK");
+                    "Chạy trước: Tu Tiên ▸ 1. Import Realm Table (CSV).");
                 return;
             }
 
@@ -78,9 +78,11 @@ namespace TuTien.EditorTools
         [MenuItem("Tu Tiên/5b. Xoá nội dung mẫu", priority = 51)]
         public static void DeleteSeeded()
         {
-            if (!EditorUtility.DisplayDialog("Xoá nội dung mẫu?",
+            // defaultInBatch = false → CI không tự xoá dữ liệu.
+            if (!EditorDialogs.Confirm("Xoá nội dung mẫu?",
                     "Sẽ xoá các asset Item_/Manual_/Recipe_ do ContentSeeder tạo.\n" +
-                    "Save của người chơi tham chiếu ID — xoá xong save cũ sẽ mất item.", "Xoá", "Huỷ"))
+                    "Save của người chơi tham chiếu ID — xoá xong save cũ sẽ mất item.",
+                    defaultInBatch: false, ok: "Xoá", cancel: "Huỷ"))
                 return;
 
             // FindAssets nhận MỘT filter mỗi lần → gọi 3 lần để không lỡ loại nào.

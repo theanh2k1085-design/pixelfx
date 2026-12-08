@@ -21,7 +21,10 @@ namespace TuTien.EditorTools
     public static class RealmTableImporter
     {
         private const string SoFolder = "Assets/_Project/Resources/Data";
-        private const string DefaultCsv = "Assets/_Project/Resources/Data/bang-canh-gioi.csv";
+        /// <summary>Đường dẫn CSV chuẩn — public để builder/CI dùng lại được.</summary>
+        public const string DefaultCsvPath = "Assets/_Project/Resources/Data/bang-canh-gioi.csv";
+
+        private const string DefaultCsv = DefaultCsvPath;
 
         [MenuItem("Tu Tiên/1. Import Realm Table (CSV)", priority = 10)]
         public static void ImportDefault() => Import(DefaultCsv);

@@ -1,5 +1,53 @@
+# ---------- JS / build của pixelfx ----------
 node_modules/
 dist/
 records/
 sheets/
 .DS_Store
+
+# ---------- Unity ----------
+# Thư mục sinh tự động — KHÔNG commit (rất lớn, mỗi máy tự sinh)
+tutien/unity-project/[Ll]ibrary/
+tutien/unity-project/[Tt]emp/
+tutien/unity-project/[Oo]bj/
+tutien/unity-project/[Bb]uild/
+tutien/unity-project/[Bb]uilds/
+tutien/unity-project/[Ll]ogs/
+tutien/unity-project/[Uu]ser[Ss]ettings/
+tutien/unity-project/[Mm]emoryCaptures/
+tutien/unity-project/[Rr]ecordings/
+tutien/unity-project/Assets/AssetStoreTools*
+tutien/unity-project/Assets/_Project/Art/Generated/
+
+# File build & log
+tutien/*.log
+tutien/unity-project/*.log
+*.apk
+*.aab
+*.unitypackage
+
+# IDE
+.vs/
+.idea/
+*.csproj
+*.sln
+*.user
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# ---------- Bảo mật: KHÔNG BAO GIỜ commit ----------
+*.keystore
+*.jks
+*.keystore.meta
+keystore/
+tutien/unity-project/keystore/
+*.keystore.base64
+
+# ---------- Crash reports ----------
+sysinfo.txt
+crashlytics-build.properties

@@ -33,8 +33,8 @@ namespace TuTien.EditorTools
         {
             if (AssetDatabase.LoadAssetAtPath<GameBalance>(GbPath) == null)
             {
-                EditorUtility.DisplayDialog("Thiếu GameBalance",
-                    "Chạy trước: Tu Tiên ▸ 1. Import Realm Table (CSV)", "OK");
+                EditorDialogs.Error("Thiếu GameBalance",
+                    "Chạy trước: Tu Tiên ▸ 1. Import Realm Table (CSV)");
                 return;
             }
 
@@ -121,9 +121,11 @@ namespace TuTien.EditorTools
         public static void DeleteSeededQuests()
         {
             if (!AssetDatabase.IsValidFolder(QuestFolder)) return;
-            if (!EditorUtility.DisplayDialog("Xoá nhiệm vụ mẫu?",
+            // defaultInBatch = false → CI không tự xoá dữ liệu.
+            if (!EditorDialogs.Confirm("Xoá nhiệm vụ mẫu?",
                     "Xoá toàn bộ QuestSO trong Resources/Data/Quests.\n" +
-                    "Nhiệm vụ bạn tự tạo ở thư mục khác KHÔNG bị ảnh hưởng.", "Xoá", "Huỷ"))
+                    "Nhiệm vụ bạn tự tạo ở thư mục khác KHÔNG bị ảnh hưởng.",
+                    defaultInBatch: false, ok: "Xoá", cancel: "Huỷ"))
                 return;
 
             string[] guids = AssetDatabase.FindAssets("t:QuestSO", new[] { QuestFolder });

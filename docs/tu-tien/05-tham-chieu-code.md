@@ -1,7 +1,7 @@
 # CHƯƠNG 4 — THAM CHIẾU CODE (bộ source thật trong repo)
 
 > **Vị trí source:** `tutien/unity-project/Assets/_Project/Scripts/` (**49 file C#** + 1 shader, namespace `TuTien`)
-> và `tutien/unity-project/Assets/_Project/Editor/` (**5 file**, namespace `TuTien.EditorTools`).
+> và `tutien/unity-project/Assets/_Project/Editor/` (**9 file**, namespace `TuTien.EditorTools`).
 >
 > File này là **bản đồ API** + giải thích các quyết định thiết kế trong code. Để đọc code đầy đủ,
 > mở trực tiếp file — không có đoạn `...` nào trong repo.
@@ -26,13 +26,16 @@ Scripts/                              49 file + 1 shader
 ├─ Save/ (1)        SaveManager
 └─ (root) (1)       GameBootstrap
 
-Editor/ (5)          RealmTableImporter · TuTienValidators · ContentSeeder
-                     PlayableSceneBuilder · QuestSeeder
+Editor/ (9)          RealmTableImporter · TuTienValidators · ContentSeeder · QuestSeeder
+                     PlayableSceneBuilder · BuildAndroid · AssetImportSetup
+                     IconGenerator · EditorDialogs
 ```
 
 Đếm trên đĩa: **49 file `.cs`** (13 UI, 2 World, cộng `GameBootstrap.cs` ở gốc `Scripts/`,
-và shader `HitFlash2D.shader` trong `Effects/`). Editor có **5 file** — hai file mới là
-`PlayableSceneBuilder` (sinh scene chơi được bằng 1 cú bấm) và `QuestSeeder` (7 nhiệm vụ tân thủ).
+và shader `HitFlash2D.shader` trong `Effects/`). Editor có **9 file**:
+`PlayableSceneBuilder` (sinh scene chơi được bằng 1 cú bấm, 2.204 dòng) · `QuestSeeder` (7 nhiệm vụ tân thủ) ·
+`BuildAndroid` (build APK/AAB từ menu & dòng lệnh, 645 dòng) · `AssetImportSetup` (tự cấu hình import atlas) ·
+`IconGenerator` (vẽ + gán icon 6 kích thước) · `EditorDialogs` (hộp thoại an toàn cho batchmode/CI).
 
 ---
 
@@ -604,7 +607,7 @@ máy. Kéo `.unity` từ repo về máy khác sẽ ra scene đầy reference "Mi
 
 ### 4.13.2. Giải pháp
 
-`Editor/PlayableSceneBuilder.cs` (~1.900 dòng) dựng **đúng cấu trúc** bằng API Editor và gán
+`Editor/PlayableSceneBuilder.cs` (2.204 dòng) dựng **đúng cấu trúc** bằng API Editor và gán
 toàn bộ reference qua `SerializedObject`, nên chạy xong là **bấm Play được ngay**.
 
 **Menu:** `Tu Tiên ▸ 6. Tạo Scene Chơi Được (Demo)`
@@ -656,5 +659,151 @@ so.ApplyModifiedPropertiesWithoutUndo();
 
 Chuỗi nối bằng `nextQuest`/`prerequisite`; asset lưu ở `Resources/Data/Quests` và gán vào
 `GameBalance.quests` để `QuestManager` tự tìm.
+
+---
+
+## 4.14. Bốn file Editor của đợt "ra APK" (mới)
+
+Bốn file này không tham gia gameplay — chúng tồn tại để **biến source thành file `.apk`**
+mà người dùng không phải biết gì về Unity. Mỗi file giải quyết đúng một lỗi có thật.
+
+### 4.14.1. `BuildAndroid.cs` — build APK/AAB, 16 method tĩnh
+
+**Menu:** `7.` APK test · `7b.` APK dev · `7c.` AAB · `7d.` kiểm tra cấu hình · `8.` pipeline đầy đủ
+
+**Vì sao cần script thay vì bấm File ▸ Build Settings:** 6 thứ trong Build Settings dễ sai mà
+**không báo lỗi**, chỉ hỏng âm thầm:
+
+| # | Nếu sai | Triệu chứng thật |
+|---|---|---|
+| 1 | Scene In Build rỗng | APK cài được, mở ra **màn hình đen** |
+| 2 | Scripting Backend = Mono | Play Store từ chối (ARM64 bắt buộc IL2CPP) |
+| 3 | Chỉ ARMv7 | Máy 64-bit không cài được |
+| 4 | Không có keystore | Ký bằng debug key → không cập nhật được app |
+| 5 | Min SDK < 24 | Android 7 không chạy được, Play cảnh báo |
+| 6 | Development Build bật | APK nặng gấp đôi, chậm 20–40% |
+
+`ApplyPlayerSettings()` đặt **tất cả** bằng API. Ba API từng bị loại bỏ vì không ổn định
+giữa các bản Unity LTS:
+
+```csharp
+// KHÔNG dùng (obsolete/bị bỏ ở 2022.3):
+//   PlayerSettings.Android.targetDevices = AndroidTargetDevice.FAT;
+//   PlayerSettings.Android.blitType = AndroidBlitType.Always;
+
+// DÙNG ép int thay vì enum — tên enum đổi giữa các bản, GIÁ TRỊ SỐ thì không:
+PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)24;         // 24 = Android 7.0
+PlayerSettings.SetManagedStrippingLevel(BuildTargetGroup.Android,
+    (ManagedStrippingLevel)(development ? 1 : 2));                     // Low / Medium
+PlayerSettings.SetIl2CppCompilerConfiguration(BuildTargetGroup.Android,
+    (Il2CppCompilerConfiguration)(development ? 0 : 1));               // Debug / Release
+```
+
+**11 entry point cho CI/dòng lệnh** — điểm quan trọng: **phải gọi `EditorApplication.Exit(0/1)`**,
+không được chỉ `return`. Unity batchmode thoát code 0 dù build fail ⇒ CI báo "xanh" sai.
+
+```csharp
+public static void BuildApkFromCommandLine()            // APK release
+public static void BuildDevApkFromCommandLine()         // APK development
+public static void BuildAabFromCommandLine()            // AAB
+public static void FullPipelineFromCommandLine()        // Import → Seed → Scene → APK   ★ CI dùng cái này
+public static void FullPipelineDevFromCommandLine()     // như trên, bản dev
+public static void FullPipelineAabFromCommandLine()     // như trên, ra AAB
+```
+
+Kết thúc build in báo cáo có thể copy thẳng vào issue:
+
+```
+[BuildAndroid] ✅ BUILD THÀNH CÔNG sau 214s
+  File     : …/Builds/Android/tutien-v0.4.0.apk
+  Kích thước: 52.3 MB
+  Lỗi      : 0 · Cảnh báo: 14
+```
+
+### 4.14.2. `AssetImportSetup.cs` — lỗi "FX chạy trên Editor nhưng chết trên máy thật"
+
+Đây là file **quan trọng nhất mà ít ai nghĩ tới**. Unity import PNG mặc định:
+`Texture type = Default`, `Read/Write = OFF`, `Filter = Bilinear`, `Compression = Normal`.
+Với `UnityFxLoader` (cắt atlas bằng `Sprite.Create`) thì **mặc định đó làm hỏng 4 thứ**:
+
+| Setting mặc định | Hậu quả |
+|---|---|
+| `Read/Write = OFF` | `Sprite.Create` ném lỗi "Texture is not readable" → **không có FX nào** |
+| `Filter = Bilinear` | Pixel art nhoè |
+| `Compression = Normal` | DXT/ASTC làm biến màu sprite 16×16 |
+| `PPU = 100` | Nhân vật 16 px cao 0.16 unit thay vì 1 unit |
+
+Script chạy **tự động** ở lần mở project đầu (`[InitializeOnLoad]` + `EditorPrefs` marker),
+được gọi trong `BuildAndroid.PrepareBuild()`, và có menu `9.` để chạy tay.
+
+> **Vì sao không dùng `AssetPostprocessor`:** postprocessor chỉ chạy *khi import lại*. Asset đã
+> import rồi (trong `Library/`) thì nó không chạy. Phải quét `AssetDatabase.FindAssets` và set
+> trực tiếp `TextureImporter` — idempotent, chạy bao nhiêu lần cũng được.
+
+`FindUnreadableAtlases()` được `Validate()` gọi trước mỗi build và cảnh báo rất rõ:
+
+```
+⚠ 11 atlas CHƯA bật Read/Write → hiệu ứng sẽ không chạy: FxBlessing.png, …
+  · Sửa: Tu Tiên ▸ 9. Cấu hình lại import
+```
+
+### 4.14.3. `IconGenerator.cs` — icon 6 kích thước, vẽ bằng code
+
+Không cần file PNG nguồn. Vẽ pixel bằng `Texture2D` + `EncodeToPNG` (không dùng
+`System.Drawing` — thư viện đó không có trên Linux/macOS):
+
+```
+Nền: gradient chéo xanh đêm → vignette 4 góc
+Trăng: hình tròn bán kính 0.175 (toạ độ chuẩn hoá), rìa mềm 0.012
+Kiếm: trục nghiêng 12°, lưỡi thuôn nhọn (0.030 → 0.002), chuôi + chắn tay
+Khí:  3 dải sin(34·t) quanh lưỡi, falloff theo khoảng cách ngang
+```
+
+Gán vào PlayerSettings đúng **thứ tự Unity mong đợi** (số phần tử phải khớp
+`GetIconSizesForTargetGroup().Length`, nếu không Unity bỏ qua và icon vẫn xám):
+
+```
+[0] 48   [1] 72   [2] 96   [3] 144   [4] 192   [5] 512 (Play Store)
+```
+
+### 4.14.4. `EditorDialogs.cs` — lớp chống treo CI
+
+`EditorUtility.DisplayDialog` trong `-batchmode` **không có người bấm**. Unity trả `false`
+ngay ⇒ mọi luồng kiểu
+
+```csharp
+if (!EditorUtility.DisplayDialog("Xoá?", …)) return;   // ← âm thầm bỏ qua trên CI
+```
+
+sẽ **im lặng bỏ qua bước đang cần chạy**. Đây là lỗi chỉ lộ khi build trên máy khác.
+`EditorDialogs` thay thế:
+
+```csharp
+EditorDialogs.Info(title, msg);                              // log ở batchmode
+EditorDialogs.Error(title, msg);                             // LogError + dialog ở Editor
+EditorDialogs.Confirm(title, msg, defaultInBatch: false);    // CI = không xoá dữ liệu
+```
+
+Chọn `defaultInBatch` theo hướng **an toàn**: hành động phá huỷ → `false`,
+hành động cần thiết để build → `true`.
+
+---
+
+## 4.15. Bảng "yêu cầu → nơi hiện thực"
+
+| Yêu cầu | Nơi hiện thực | Kiểm chứng |
+|---|---|---|
+| Code C# thật, không `...` | `Scripts/` 49 file + `Editor/` 9 file | 6 lần `...` đều **trong comment** (giải thích), 0 trong code chạy |
+| 42 bậc cảnh giới, 8 giai đoạn | `docs/tu-tien/03-so-lieu.md` + `du-lieu/bang-canh-gioi.csv` | `realm-balance.mjs` sinh lại được |
+| Hệ nhiệm vụ | `QuestSO` + `QuestManager` (575 dòng) + `QuestPanelUI` + `QuestSeeder` | 7 nhiệm vụ nối chuỗi, chương 10 |
+| Scene chơi được | `Editor/PlayableSceneBuilder.cs` (2.204 dòng) | Menu 6, ~120 GameObject |
+| FX pixelfx | `Resources/Atlas` 11 sheet + `UnityFxLoader` | `sync-fx.mjs` render lại được |
+| Tối ưu Android | `docs/tu-tien/06-toi-uu-android.md` + QualitySettings | ngân sách ms/GC ghi rõ |
+| **Ra file APK** | `Editor/BuildAndroid.cs` + `build-apk.sh` + `.github/workflows/build-apk.yml` | **chương 11** |
+| **Không có Unity vẫn ra APK** | `.github/workflows/build-apk.yml` (GameCI) | chương 11 §1 |
+| Mở project không cần tạo mới | `Packages/manifest.json` + `ProjectSettings/` 16 file | chương 11 §2.2 |
+| FX chạy được trên máy thật | `Editor/AssetImportSetup.cs` | `FindUnreadableAtlases()` trước build |
+| Icon app không xám | `Editor/IconGenerator.cs` | menu 6c |
+| CI không treo vì dialog | `Editor/EditorDialogs.cs` | `Application.isBatchMode` |
 
 Tiếp: **`06-toi-uu-android.md`**.

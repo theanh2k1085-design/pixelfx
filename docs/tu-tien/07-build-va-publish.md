@@ -3,6 +3,15 @@
 > Kết quả cuối chương: một file **`.apk` cài được lên điện thoại** để chơi thử, và một file
 > **`.aab` ký số sẵn sàng tải lên Google Play Console**.
 
+> **⚠ Bạn muốn build mà KHÔNG có Unity?**
+> Chương này giả định bạn đã mở được Unity Editor. Nếu máy bạn không có Unity (hoặc chưa cài
+> Android Build Support), đọc **`11-build-apk-khong-can-unity.md`** trước — chương đó có
+> đường GitHub Actions (không cần cài gì) và cách dùng menu 1-cú-bấm.
+>
+> **Đường nhanh nếu đã có Unity:** `Tu Tiên ▸ 8. Pipeline đầy đủ` — script tự áp toàn bộ
+> Player Settings trong bảng §7.1 bên dưới, nên bạn **không phải gõ tay từng ô**.
+> Bảng §7.1 vẫn giữ ở đây để bạn *hiểu* script đang đặt gì (và để chỉnh khi cần).
+
 ---
 
 ## 7.1. Player Settings — bảng cấu hình đầy đủ
@@ -16,8 +25,8 @@ Mở **Edit ▸ Project Settings ▸ Player**, chọn tab **Android**.
 | Company Name | `TenStudio` | không dấu, không khoảng trắng |
 | Product Name | `Tu Tien Pixel` | tên hiển thị trên máy |
 | Package Name | `com.tenstudio.tutienpixel` | **không bao giờ đổi sau khi publish** |
-| Version | `0.1.0` | semver |
-| Bundle Version Code | `1` | tăng mỗi lần upload (2, 3, …) |
+| Version | `0.4.0` | semver — khớp `ProjectSettings.asset` `bundleVersion` |
+| Bundle Version Code | `4` | tăng mỗi lần upload (5, 6, …) — khớp `AndroidBundleVersionCode` |
 | Default Icon | icon 512×512 | bắt buộc cho Play |
 | Default Orientation | **Portrait** (hoặc Auto Rotation nếu có landscape) | |
 | Allowed Orientations | Portrait, Portrait Upside Down | |
@@ -158,7 +167,7 @@ File ▸ Build Settings
 ```
 Build Settings ▸ Build
 → Chọn thư mục builds/
-→ tutien-v0.1.0.apk
+→ tutien-v0.4.0.apk
 ```
 
 Nếu Unity báo lỗi:
@@ -192,7 +201,7 @@ Trên máy thật, **chạm 3 ngón cùng lúc** để mở:
 
 ```bash
 # Cách 1: cắm USB, bật "USB debugging" (Developer Options), rồi:
-adb install -r builds/tutien-v0.1.0.apk
+adb install -r builds/tutien-v0.4.0.apk
 adb shell am start -n com.tenstudio.tutienpixel/com.unity3d.player.UnityPlayerActivity
 
 # Cách 2: copy APK qua Google Drive / Zalo / AirDroid → mở trên máy, cho phép "Unknown sources"
@@ -218,7 +227,7 @@ adb shell am start -n com.tenstudio.tutienpixel/com.unity3d.player.UnityPlayerAc
 ```
 Build Settings
   Build App Bundle (Google Play) : ✔
-  Build Settings ▸ Build         : tutien-v0.1.0.aab
+  Build Settings ▸ Build         : tutien-v0.4.0.aab
 ```
 
 File AAB **không cài được trực tiếp** — nó là "gói ứng dụng" cho Play tách ra APK theo từng thiết bị
@@ -227,7 +236,7 @@ File AAB **không cài được trực tiếp** — nó là "gói ứng dụng" 
 ```bash
 # Cần bundletool (Google phát hành, miễn phí)
 java -jar bundletool-all-1.17.0.jar build-apks \
-  --bundle=tutien-v0.1.0.aab \
+  --bundle=tutien-v0.4.0.aab \
   --output=tutien.apks \
   --mode=universal \
   --ks=tutien.keystore --ks-key-alias=tutien

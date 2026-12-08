@@ -61,19 +61,22 @@ Odin Inspector, PlayFab, Firebase.
 
 ```
 Project Settings → Player → Android
-  Company Name        : TenStudioCuaBan
+  Company Name        : TenStudio
   Product Name        : Tu Tien Pixel
   Package Name        : com.tenstudio.tutienpixel
-  Version             : 0.1.0
-  Bundle Version Code : 1
+  Version             : 0.4.0        ← đã đặt sẵn trong ProjectSettings.asset
+  Bundle Version Code : 4            ← tăng 1 mỗi lần upload Play
   Minimum API Level   : Android 7.0 (API 24)
   Target API Level    : Automatic (highest installed)   ← Google Play bắt buộc
   Scripting Backend   : IL2CPP
-  Target Architectures: ✔ ARM64   ✘ ARMv7 (loại bỏ để giảm size)
+  Target Architectures: ✔ ARM64   ✔ ARMv7   (dev: cả hai; khi publish: chỉ ARM64)
   Api Compatibility   : .NET Standard 2.1
   Strip Engine Code   : ✔
   Managed Stripping   : Medium
 ```
+
+> **Không muốn gõ tay?** Menu `Tu Tiên ▸ 7d. Kiểm tra cấu hình build` sẽ đặt + kiểm tra
+> toàn bộ các giá trị trên bằng API. Xem `11-build-apk-khong-can-unity.md` nếu máy chưa có Unity.
 
 ```
 Project Settings → Quality (Android)

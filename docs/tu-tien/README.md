@@ -15,6 +15,7 @@
 | **Developer, muốn code** | `code/` (49 file C# + shader) → `09-tom-tat-thay-doi.md` (đọc 5 phút) → `04-lo-trinh-8-giai-doan.md` (gắn trong Editor) |
 | **Artist / TA** | `02-quy-chuan-pixel-art.md` (PPU, import settings, Pixel Perfect Camera, xuất sprite từ pixelfx) |
 | **Sắp publish** | `06-toi-uu-android.md` → `07-build-va-publish.md` |
+| **Không có Unity trên máy, chỉ muốn APK** | **`11-build-apk-khong-can-unity.md`** ← đọc mỗi chương này |
 | **Quản lý thời gian** | `08-ke-hoach-30-ngay.md` |
 
 ---
@@ -23,7 +24,7 @@
 
 Bản này được viết như một **Technical Design Document có sản phẩm bàn giao thực**:
 
-- **Code C# nằm trong repo, không nằm trong khung chat.** 49 file C# + 1 shader, ~10.100 dòng, có comment tiếng Việt,
+- **Code C# nằm trong repo, không nằm trong khung chat.** 49 file C# + 1 shader, ~10.110 dòng (runtime), 9 file Editor, có comment tiếng Việt,
   namespace `TuTien`, tổ chức theo thư mục giống hệt một project Unity thật:
   `tutien/unity-project/Assets/_Project/Scripts/…`
 - **Số liệu không phải "ước chừng"**: toàn bộ 42 bậc cảnh giới được **sinh bằng script**
@@ -57,6 +58,8 @@ docs/tu-tien/
 ├─ 08-ke-hoach-30-ngay.md       Chương 6: lịch 30 ngày chia theo ngày
 ├─ 09-tom-tat-thay-doi.md       Nhật ký: lỗi đã sửa, file mới, việc còn lại (2 đợt)
 ├─ 10-nhiem-vu-va-scene.md      Hệ nhiệm vụ + sinh scene 1 cú bấm: thiết kế → code → thao tác
+├─ 11-build-apk-khong-can-unity.md  **Ra APK khi máy không có Unity**: GitHub Actions, 1-cú-bấm,
+│                               bảng chẩn đoán lỗi build, vì sao Built-in 2D thay vì URP
 ├─ du-lieu/                     CSV + Markdown sinh tự động (nguồn dữ liệu chuẩn)
 │   ├─ bang-canh-gioi.csv       ← file Unity import
 │   ├─ bang-canh-gioi.md        bảng 42 bậc để đọc
@@ -70,12 +73,16 @@ Và trong repo:
 tutien/
 ├─ unity-project/Assets/_Project/
 │  ├─ Scripts/                  ← Source C# thật (49 file + 1 shader)
-│  ├─ Editor/                   ← Import CSV · validator · Seed · **sinh scene 1 cú bấm**
+│  ├─ Editor/                   ← Import CSV · validator · Seed · sinh scene · **build APK** (8 file)
 │  ├─ Resources/Atlas/          ← 11 sprite sheet pixelfx + JSON (5,2 MB)
 │  └─ Resources/Data/           ← bang-canh-gioi.csv
+├─ Unity project scaffolding    ← Packages/manifest.json + ProjectSettings/ (mở bằng Hub là xong)
+├─ build-apk.sh                 ← Build dòng lệnh, tự dò Unity, in bảng file
 └─ tools/
    ├─ sync-fx.mjs               Render + copy sprite sheet pixelfx → Resources/Atlas
    └─ realm-balance.mjs         Sinh lại bảng cân bằng 42 bậc
+
+.github/workflows/build-apk.yml ← Build trên cloud (không cần cài Unity)
 ```
 
 ---
@@ -85,9 +92,9 @@ tutien/
 | Lớp | Lựa chọn | Ghi chú |
 |---|---|---|
 | Engine | **Unity 6 LTS (6000.0.x)** hoặc **Unity 2022.3 LTS** | Tài liệu dùng API ổn định ở cả hai; chỗ nào khác biệt đều ghi rõ |
-| Render | **URP 2D Renderer** + 2D Lights | Cần cho ánh sáng linh thạch/sét; nếu muốn nhẹ hơn có phương án "Built-in + additive sprite" |
-| Pixel | **2D Pixel Perfect** (Pixel Perfect Camera) | Reference 320×180 (ngang) hoặc 180×320 (dọc) |
-| Input | **Input System** (EnhancedTouch) | Chỉ dùng cho joystick; UI dùng EventSystem |
+| Render | **Built-in 2D** (không URP) | Ít lỗi package hơn cho người mới. Code dùng `reflection` cho `Light2D` → thiếu URP vẫn chạy, chỉ không có đèn 2D. Đổi sang URP sau không phải sửa code |
+| Pixel | **2D Pixel Perfect** (package riêng) | Reference 180×320 (dọc, portrait) · PPU 16 |
+| Input | **Input Manager cũ** (+ UI joystick) | `activeInputHandler: 0`. Joystick là UI nên không cần Input System |
 | Text | **TextMeshPro** | Font tiếng Việt có dấu (xem 02) |
 | Data | **ScriptableObject + JSON** | 10 RealmSO + bảng item + save mã hoá |
 | Build | **IL2CPP · ARM64 · AAB** | API 24+, target theo Google Play |
@@ -101,6 +108,8 @@ tutien/
 | Thiết kế gameplay, số liệu cân bằng, mô phỏng | ✅ Hoàn chỉnh (có script sinh số) |
 | 49 script C# + 1 shader (core, combat, save, UI, alchemy, input, auto-battle, **nhiệm vụ**) | ✅ Hoàn chỉnh, sẵn sàng copy vào project |
 | Editor tools (import CSV → 10 RealmSO + GameBalance, validator, seeder, **PlayableSceneBuilder**) | ✅ Hoàn chỉnh |
+| **Unity project scaffolding** (`manifest.json` + 9 `ProjectSettings`) | ✅ Mở bằng Hub là chạy, không cần tạo project mới |
+| **Build 1 cú bấm** (`▸ 8`), CLI (`build-apk.sh`), cloud (`.github/workflows`) | ✅ Có — xem chương **11** |
 | 11 sprite sheet hiệu ứng pixelfx + loader | ✅ Có file thật trong `Resources/Atlas` (5,2 MB) |
 | Hướng dẫn gắn component trong Unity Editor | ✅ Từng bước cho 8 giai đoạn |
 | Tối ưu Android, build, keystore, publish | ✅ Checklist có số liệu |
@@ -109,27 +118,60 @@ tutien/
 
 ---
 
-## 5. Bắt đầu nhanh (10 phút)
+## 5. Bắt đầu nhanh
 
-```bash
-# 1. Render + copy 11 hiệu ứng pixel vào Resources của project Unity
-node tutien/tools/sync-fx.mjs
+### 5.1. **Máy bạn KHÔNG có Unity** → đọc `11-build-apk-khong-can-unity.md`
 
-# 2. (tuỳ chọn) đổi số cân bằng rồi sinh lại bảng 42 bậc
-node tutien/tools/realm-balance.mjs
+Đây là chương trả lời đúng câu hỏi đó. Tóm tắt 3 đường ra APK:
+
+| Đường | Cần gì | Ra APK? |
+|---|---|---|
+| **A. GitHub Actions** (khuyến nghị) | Tài khoản GitHub. Không cài gì. | ✅ push → tab Actions → Run workflow → tải artifact |
+| **B. Máy có Unity** | Unity Hub + 2022.3 LTS + Android module | ✅ 1 cú bấm: `Tu Tiên ▸ 8` |
+| **C. Nhờ người có Unity** | 1 file zip + 3 lần bấm phía họ | ✅ |
+
+> ⚠ **Nói thẳng:** file `.apk` là sản phẩm của Unity + Android SDK. Không có bộ đó thì
+> không tạo ra được APK thật — kể cả AI. Đường A là cách duy nhất **không cần cài gì trên máy bạn**:
+> GitHub cho bạn máy ảo có sẵn Unity, build xong bạn tải `.apk` về.
+
+### 5.2. Máy đã có Unity — mở project trực tiếp (KHÔNG tạo project mới)
+
+Repo **đã là một Unity project hợp lệ**: có `Packages/manifest.json`,
+`ProjectSettings/*.asset`, `ProjectVersion.txt`. Không cần "tạo project 2D URP rồi copy Assets".
+
+```
+1. Unity Hub ▸ Add ▸ chọn thư mục  <repo>/tutien/unity-project  ▸ Open
+   (Unity 2022.3.62f1; đã cài Android Build Support + SDK/NDK/OpenJDK nếu muốn build)
+2. Menu  Tu Tiên ▸ 8. Pipeline đầy đủ: Sinh Scene → Build APK
+   → tự chạy 1 → 5 → 5c → sinh scene → build → Builds/Android/tutien-v0.4.0.apk
 ```
 
-Sau đó trong Unity:
-1. Tạo project **Unity 6 LTS · 2D (URP)**, copy thư mục `tutien/unity-project/Assets/_Project`
-   vào `Assets/`.
-2. Cài package: *2D Pixel Perfect, 2D Tilemap Extras, Input System, TextMeshPro*.
-3. Menu **Tu Tiên ▸ 1. Import Realm Table (CSV)** → có ngay 10 `RealmSO` + `GameBalance.asset`.
-4. Menu **Tu Tiên ▸ 5. Seed Content Mẫu** → 8 `ItemSO` + 3 `ManualSO` + 3 `RecipeSO` + đồ tân thủ.
-5. Menu **Tu Tiên ▸ 5c. Seed Nhiệm Vụ Tân Thủ** → 7 `QuestSO` nối chuỗi + gán vào `GameBalance.quests`.
-6. Menu **Tu Tiên ▸ 2. Validate Data** → Console phải báo `OK — dữ liệu hợp lệ. 10 cảnh giới, 42 bậc`.
-7. **Menu `Tu Tiên ▸ 6. Tạo Scene Chơi Được (Demo)`** → sinh `Scenes/Demo_Cave.unity` với đủ
-   Player, quái, linh thảo, cổng, 5 Canvas, 8 panel, 4 FX system. **Bấm Play là chơi được.**
-8. Muốn dựng tay từng bước thì theo **Giai đoạn 1** trong `04-lo-trinh-8-giai-doan.md`.
+Muốn đi từng bước để hiểu, dùng 8 menu theo thứ tự:
+
+| # | Menu | Kết quả |
+|---|---|---|
+| 1 | `1. Import Realm Table (CSV)` | 10 `RealmSO` + `GameBalance.asset` + 42 bậc |
+| 2 | `5. Seed Content Mẫu` | 8 `ItemSO` + 3 `ManualSO` + 3 `RecipeSO` |
+| 3 | `5c. Seed Nhiệm Vụ Tân Thủ` | 7 `QuestSO` nối chuỗi |
+| 4 | `2. Validate Data` | Console: `OK — dữ liệu hợp lệ. 10 cảnh giới, 42 bậc` |
+| 5 | `6. Tạo Scene Chơi Được (Demo)` | `Scenes/Demo_Cave.unity` (~120 GameObject) — **bấm Play là chơi** |
+| 6 | `6c. Sinh Icon App` | 6 icon PNG + gán Player Settings (không còn icon xám) |
+| 7 | `9. Cấu hình lại import` | atlas Read/Write + Point + no-nén → **FX chạy trên máy thật** |
+| 8 | `7. Build APK (Test)` | `Builds/Android/tutien-v0.4.0.apk` |
+
+```bash
+# Hoặc dòng lệnh, không mở Editor:
+cd tutien && ./build-apk.sh          # APK release
+./build-apk.sh --aab                 # AAB cho Play Store
+./build-apk.sh --check               # chỉ kiểm tra cấu hình
+```
+
+### 5.3. Công cụ sinh dữ liệu (không bắt buộc)
+
+```bash
+node tutien/tools/sync-fx.mjs        # render 11 hiệu ứng pixelfx → Resources/Atlas
+node tutien/tools/realm-balance.mjs  # đổi số cân bằng → sinh lại 42 bậc (CSV + docs)
+```
 
 ---
 

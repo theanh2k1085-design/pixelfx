@@ -23,7 +23,7 @@ tích tu vi, có save/load tối thiểu.
 | **2b** | **Lối tắt 5 phút** *(tuỳ chọn, nên làm)* | Menu **Tu Tiên ▸ 6. Tạo Scene Chơi Được (Demo)** → bấm Play | Scene chạy được: joystick, quái, hái thảo, 8 panel, tracker nhiệm vụ. **Dùng làm mốc đối chiếu** cho các ngày sau |
 | **3** | Grid & Tilemap | Tạo `Cave_Stage`, Grid + 4 Tilemap, sorting layer, CompositeCollider2D | Vẽ được map 20×12, nhân vật placeholder va chạm đá |
 | **4** | Player + Animator | Prefab Player đủ component GĐ1; Blend Tree 4 hướng (dùng sprite tạm 16×24 nếu chưa có art) | Nhân vật chạy 4 hướng, animation idle/walk |
-| **5** | Joystick cảm ứng | Canvas + VirtualJoystick + nút Tĩnh Tọa; build APK **đầu tiên** cài lên máy | Đi lại mượt trên điện thoại, đa chạm không kẹt |
+| **5** | Joystick cảm ứng + **APK đầu tiên** | Canvas + VirtualJoystick + nút Tĩnh Tọa; build bằng `Tu Tiên ▸ 7` (hoặc `./tutien/build-apk.sh` nếu không mở Editor) | Đi lại mượt trên điện thoại, đa chạm không kẹt; file `.apk` cài được |
 | **6** | Tu luyện online | Gắn CultivationManager + CharacterStats; HUD thanh tu vi đơn giản; test bấm Đột Phá ải nhỏ | Thanh tu vi chạy 1.0/s, bấm Đột Phá lên bậc, HP tăng |
 | **7** | Save/Load tối thiểu | Gắn SaveManager + GameManager; lưu khi pause; đọc lại | Kill app mở lại: vẫn ở bậc cũ, tu vi còn |
 
@@ -36,6 +36,7 @@ tích tu vi, có save/load tối thiểu.
 | Build lần đầu lỗi SDK/Gradle | Làm ngày 5 chứ không để cuối tuần — lỗi build dễ tốn 1 ngày |
 | Đặt PPU lộn xộn | Dùng preset import (Chương 2) ngay ngày 2 |
 | Không có "mốc đối chiếu" nên không biết mình lắp đúng chưa | Ngày 2b sinh scene demo rồi so từng component — thấy thiếu gì thì bổ sung |
+| **Máy không có Unity** hoặc chưa cài Android module | Dùng **GitHub Actions** (chương 11) — build trên cloud, không cần cài gì. Đừng để tới ngày 5 mới phát hiện |
 
 ---
 
