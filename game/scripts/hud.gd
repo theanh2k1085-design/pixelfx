@@ -46,7 +46,7 @@ func _process(delta: float) -> void:
 			_hint_t = 0.0
 			toast(["Vuốt 1 ngón ngắm cảnh · Chụm 2 ngón để zoom",
 				"Nhặt Linh Thạch / Linh Thảo quanh làng (xem tracker bên trái)",
-				"Đến lò 🔥 trước nhà (E) để luyện đan · F7 độ kiếp · J chém"][_hint_step])
+				"Lò 🔥 (E) luyện đan · 🛒 (R) mua bán · F7 độ kiếp · J chém"][_hint_step])
 			_hint_step += 1
 	if _quest_accum >= 1.0 and _quest_label:
 		_quest_accum = 0.0

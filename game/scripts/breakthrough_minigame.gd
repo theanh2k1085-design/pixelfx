@@ -151,6 +151,7 @@ func _strike() -> void:
 	var lane := _bolt_lane
 	_bolt_lane = -1
 	Sfx.play("thunder")
+	get_tree().call_group("camera", "shake", 4.5, 0.3)
 	_flash_t[lane] = 1.0
 	VfxLibrary.play(self, "lightning-strike", Vector2(LANE_X[lane], 190))
 	if lane == _lane:

@@ -17,6 +17,13 @@ var _zoom_target := 1.0
 var _last_tap_msec := -1000
 var _last_tap_pos := Vector2.ZERO
 var _mouse_dragging := false
+var _shake_str := 0.0
+var _shake_t := 0.0
+
+func shake(strength: float, dur: float) -> void:
+	# rung máy ảnh (đòn đánh / lôi kiếp) — offset nguyên giữ pixel sắc
+	_shake_str = maxf(_shake_str, strength)
+	_shake_t = maxf(_shake_t, dur)
 
 func _ready() -> void:
 	position_smoothing_enabled = false   # tự damping trong _process
@@ -80,6 +87,18 @@ func _process(delta: float) -> void:
 		global_position = global_position.lerp(follow_target.global_position, 1.0 - exp(-6.0 * delta))
 	# pixel snap theo pixel ảo 640×360 — chống rung viền sprite
 	global_position = global_position.round()
+	# rung camera (offset nguyên — giữ pixel sắc)
+	if _shake_t > 0.0:
+		_shake_t -= delta
+		if _shake_t <= 0.0:
+			_shake_t = 0.0
+			_shake_str = 0.0
+			offset = Vector2.ZERO
+		else:
+			var s := _shake_str * clampf(_shake_t / 0.35, 0.0, 1.0)
+			offset = Vector2(randf_range(-s, s), randf_range(-s, s)).round()
+	else:
+		offset = Vector2.ZERO
 
 func _pan(delta_world: Vector2) -> void:
 	var target := follow_target.global_position if follow_target else Vector2.ZERO

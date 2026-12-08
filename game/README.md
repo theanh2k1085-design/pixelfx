@@ -40,6 +40,7 @@ JSON nội dung (`content/*.json`, `assets/vfx/*.json`) nằm trong `include_fil
    | T | Đổi thời tiết: trời quang → mưa → đom đóm → mưa + đom đóm (overlay màn hình) |
    | J / nút "Chém ⚔" | Chém yêu thú trước mặt (tầm 80 px, sát thương tăng theo Thể phách) |
    | E / chạm lò 🔥 | Luyện đan trước nhà (mini-game canh lửa — xem `content/recipes.json`) |
+   | R / chạm người nón lá 🛒 | Tiệm buôn trong nhà: mua theo giá items.json, bán ½ giá |
    | ⚙ (thanh trên) | Cài đặt: âm lượng · chất lượng · tốc độ ngày · xoá save |
    | — | Minimap góc phải: mũi tên hướng đi, yêu thú (đỏ), vật phẩm (xanh), làng (vàng) |
    | — | Nhặt linh thạch/linh thảo quanh làng (tới gần là tự nhặt) · tracker nhiệm vụ góc trái |
@@ -101,6 +102,8 @@ game/
 │   ├── alchemy_furnace.gd   # đan lô vẽ _draw + ánh lửa nhấp nháy, chạm để nấu
 │   ├── alchemy_minigame.gd  # mini-game canh lửa 3 lần (chất lượng 0–3 → số đan)
 │   ├── settings_popup.gd    # cài đặt: âm lượng / chất lượng / tốc độ ngày / xoá save
+│   ├── merchant.gd          # thương nhân nón lá trong nhà (chạm/R mở tiệm)
+│   ├── shop_popup.gd        # tiệm buôn 2 cột: mua theo giá JSON · bán ½ giá
 │   ├── breakthrough_minigame.gd  # mini-game độ kiếp (tụ linh + né lôi, F7)
 │   ├── chunk.gd             # chunk 32×32 tile vẽ procedural, tất định theo toạ độ
 │   ├── hills_layer.gd       # đồi parallax (chiều sâu giả lập — design/01 §3.3)

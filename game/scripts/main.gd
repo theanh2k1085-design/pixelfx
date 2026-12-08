@@ -15,8 +15,10 @@ const MiniGameScript := preload("res://scripts/breakthrough_minigame.gd")
 var player: Player = null
 var companion: NpcCompanion = null
 var furnace: AlchemyFurnace = null
+var merchant: Merchant = null
 var _mg_open := false                # chặn mở chồng mini-game
 var _alchemy_recipe := {}            # công thức đang nấu
+var _shop_open := false
 var camera: FreeCamera2D = null
 var hud: Control = null
 var sheet: CharacterSheet = null
@@ -122,6 +124,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_E:
 			if furnace and player.global_position.distance_to(furnace.position) < AlchemyFurnace.INTERACT_DIST:
 				_open_alchemy()
+		KEY_R:
+			if merchant and player.global_position.distance_to(merchant.position) < Merchant.INTERACT_DIST:
+				_open_shop()
 
 func _apply_weather() -> void:
 	if _weather == null:
@@ -139,6 +144,15 @@ func _open_breakthrough() -> void:
 	mg.character = GameState.active
 	mg.finished.connect(_finish_breakthrough)
 	hud.get_parent().add_child(mg)      # nổi trên HUD (CanvasLayer)
+
+func _open_shop() -> void:
+	# Tiệm buôn (design/04 §7): giá lấy từ content/items.json.
+	if _shop_open:
+		return
+	_shop_open = true
+	var pop := ShopPopup.new()
+	pop.tree_exited.connect(func(): _shop_open = false)
+	hud.get_parent().add_child(pop)
 
 func _open_alchemy() -> void:
 	# Luyện đan (design/04 §7): chọn công thức đủ nguyên liệu trong content/recipes.json.
@@ -207,6 +221,7 @@ func _finish_breakthrough(success: bool) -> void:
 		c.tu_vi = 0.0
 		hud.toast("Đột phá thành công: %s!" % c.realm_label())
 		Sfx.play("levelup")
+		camera.shake(5.0, 0.45)
 		VfxLibrary.play_for(self, "mana-burst", player.global_position + Vector2(0, -40))
 		VfxLibrary.play(self, "level-up", player.global_position + Vector2(0, -90))
 	else:
@@ -298,12 +313,20 @@ func _build_player() -> void:
 	furnace.activated.connect(_open_alchemy)
 	add_child(furnace)
 
+	# thương nhân trong nhà (mua/bán — design/04 §7 buôn bán)
+	merchant = Merchant.new()
+	merchant.position = Vector2(416, 300)
+	merchant.activated.connect(_open_shop)
+	add_child(merchant)
+
 	GameState.player_fainted.connect(func():
 		player.global_position = Vector2(512, 512)
 		camera.recenter()
+		camera.shake(7.0, 0.5)
 		hud.toast("Khí huyết cạn kiệt — hồi phục tại làng Vân Khê"))
 	GameState.player_damaged.connect(func(n):
-		FloatText.spawn(self, player.global_position + Vector2(0, -56), "-" + str(int(n)), Color8(255, 110, 100)))
+		FloatText.spawn(self, player.global_position + Vector2(0, -56), "-" + str(int(n)), Color8(255, 110, 100))
+		camera.shake(3.5, 0.22))
 
 	world_tint = CanvasModulate.new()
 	world_tint.color = Color(1, 1, 1)
@@ -316,6 +339,7 @@ func _build_motes() -> void:
 
 func _build_camera() -> void:
 	camera = CameraScript.new()
+	camera.add_to_group("camera")        # shake qua call_group từ nơi khác
 	camera.follow_target = player
 	camera.position = player.position
 	add_child(camera)
