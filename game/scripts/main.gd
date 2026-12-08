@@ -9,13 +9,18 @@ const HudScript := preload("res://scripts/hud.gd")
 const SheetScript := preload("res://scripts/character_sheet.gd")
 const HillsScript := preload("res://scripts/hills_layer.gd")
 const MotesScript := preload("res://scripts/motes.gd")
+const NpcScript := preload("res://scripts/npc.gd")
+const MiniGameScript := preload("res://scripts/breakthrough_minigame.gd")
 
 var player: Player = null
+var companion: NpcCompanion = null
 var camera: FreeCamera2D = null
 var hud: Control = null
 var sheet: CharacterSheet = null
 var sky_rect: ColorRect = null
 var modulate: CanvasModulate = null
+var hills_far: Node2D = null
+var hills_near: Node2D = null
 var _world_accum := 0.0
 var _dev_hud: DevHud = null
 var _weather: WeatherOverlay = null
@@ -24,7 +29,10 @@ var _weather_mode := 0        # 0 tắt · 1 mưa · 2 đom đóm · 3 mưa + đ
 func _ready() -> void:
 	_setup_input()
 	VfxLibrary.discover()
-	GameState.active_changed.connect(func(c): player.set_character(c.gender == "nu"))
+	GameState.active_changed.connect(func(c):
+		player.set_character(c.gender == "nu")
+		if companion:
+			companion.set_character(c.gender != "nu"))
 	_build_sky()
 	_build_parallax()
 	var chunks := Node2D.new()
@@ -49,6 +57,18 @@ func _process(delta: float) -> void:
 	if _world_accum >= 0.25:
 		_world_accum = 0.0
 		World.update_around(player.global_position)
+	# vị trí nhân vật → GameState (save/load đúng chỗ)
+	if player and GameState.active:
+		GameState.active.position = player.global_position
+	# zoom phản hồi (design/03 §4.4): zoom out → giảm hạt, tăng sương mù tầng xa
+	if camera:
+		var z := camera.zoom_target()
+		var haze := clampf((1.0 - z) / 0.5, 0.0, 1.0)   # 0 ở zoom≥1 · 1 ở zoom 0.5
+		if hills_far:
+			hills_far.modulate = Color(1, 1, 1).lerp(Color(0.72, 0.78, 0.92), haze * 0.85)
+		if hills_near:
+			hills_near.modulate = Color(1, 1, 1).lerp(Color(0.78, 0.83, 0.95), haze * 0.45)
+		get_tree().call_group("motes", "set_zoom_factor", lerpf(1.0, 0.5, haze))
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var k := event as InputEventKey
@@ -77,7 +97,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_F6:
 			TimeOfDay.set_hour(21.0)
 		KEY_F7:
-			_breakthrough_demo()
+			_open_breakthrough()
 		KEY_F8:
 			if _dev_hud == null:
 				_dev_hud = DevHud.new()
@@ -99,13 +119,37 @@ func _apply_weather() -> void:
 	_weather.set_weather(_weather_mode == 1 or _weather_mode == 3,
 		_weather_mode == 2 or _weather_mode == 3)
 
-func _breakthrough_demo() -> void:
-	# Demo chuỗi đột phá: trận pháp tụ linh → nổ khí (đổi màu theo linh căn) → thăng cấp.
-	hud.toast("Đột phá! Trận pháp tụ linh…")
-	VfxLibrary.play(self, "magic-circle-cast", player.global_position + Vector2(0, -16))
-	await get_tree().create_timer(2.6).timeout
-	VfxLibrary.play_for(self, "mana-burst", player.global_position + Vector2(0, -40))
-	VfxLibrary.play(self, "level-up", player.global_position + Vector2(0, -90))
+func _open_breakthrough() -> void:
+	# Mini-game độ kiếp (giữ tụ linh → né lôi) — design/04 §2.2.
+	var mg := MiniGameScript.new()
+	mg.character = GameState.active
+	mg.finished.connect(_finish_breakthrough)
+	hud.get_parent().add_child(mg)      # nổi trên HUD (CanvasLayer)
+
+func _finish_breakthrough(success: bool) -> void:
+	var c := GameState.active
+	if success:
+		var r := ContentDB.realm(c.realm_id)
+		var tiers := int(r.get("tiers", 1))
+		if c.realm_tier < tiers:
+			c.realm_tier += 1
+		else:
+			var order := []
+			for id in ContentDB.realms:
+				order.append(ContentDB.realms[id])
+			order.sort_custom(func(a, b): return int(a.get("order", 0)) < int(b.get("order", 0)))
+			for rr in order:
+				if int(rr.get("order", 0)) > int(r.get("order", 0)):
+					c.realm_id = str(rr.get("id"))
+					c.realm_tier = 1
+					break
+		c.tu_vi = 0.0
+		hud.toast("Đột phá thành công: %s!" % c.realm_label())
+		VfxLibrary.play_for(self, "mana-burst", player.global_position + Vector2(0, -40))
+		VfxLibrary.play(self, "level-up", player.global_position + Vector2(0, -90))
+	else:
+		c.tu_vi = maxf(0.0, c.tu_vi * 0.9)
+		hud.toast("Đột phá thất bại — tu vi tổn thất nhẹ.")
 
 # --- Dựng scene ---
 
@@ -138,25 +182,32 @@ func _build_parallax() -> void:
 	var l1 := ParallaxLayer.new()
 	l1.motion_scale = Vector2(0.25, 0.0)
 	bg.add_child(l1)
-	var far := HillsScript.new()
-	far.band_color = Color8(74, 96, 128)
-	far.base_y = 170.0
-	far.amplitude = 55.0
-	l1.add_child(far)
+	hills_far = HillsScript.new()
+	hills_far.band_color = Color8(74, 96, 128)
+	hills_far.base_y = 170.0
+	hills_far.amplitude = 55.0
+	l1.add_child(hills_far)
 	var l2 := ParallaxLayer.new()
 	l2.motion_scale = Vector2(0.5, 0.0)
 	bg.add_child(l2)
-	var near := HillsScript.new()
-	near.band_color = Color8(58, 82, 74)
-	near.base_y = 240.0
-	near.amplitude = 80.0
-	l2.add_child(near)
+	hills_near = HillsScript.new()
+	hills_near.band_color = Color8(58, 82, 74)
+	hills_near.base_y = 240.0
+	hills_near.amplitude = 80.0
+	l2.add_child(hills_near)
 
 func _build_player() -> void:
 	player = PlayerScript.new()
 	player.is_female = false
 	player.position = Vector2(512, 512)
 	add_child(player)
+
+	companion = NpcScript.new()
+	companion.is_female = true
+	companion.follow_target = player
+	companion.position = player.position + Vector2(48, 24)
+	add_child(companion)
+
 	modulate = CanvasModulate.new()
 	modulate.color = Color(1, 1, 1)
 	add_child(modulate)

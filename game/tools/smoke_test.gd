@@ -24,6 +24,7 @@ func _initialize() -> void:
 func _check_scripts() -> void:
 	for p in [
 		"res://scripts/player.gd", "res://scripts/chunk.gd", "res://scripts/free_camera_2d.gd",
+		"res://scripts/npc.gd", "res://scripts/breakthrough_minigame.gd",
 		"res://scripts/character_sheet.gd", "res://scripts/character_data.gd",
 		"res://scripts/vfx_player.gd", "res://scripts/vfx_library.gd", "res://scripts/vfx_sheet.gd",
 		"res://scripts/hud.gd", "res://scripts/benchmark.gd", "res://scripts/weather_overlay.gd",

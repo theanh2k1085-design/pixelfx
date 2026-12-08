@@ -4,6 +4,8 @@ extends CPUParticles2D
 
 var target: Node2D = null
 var _base_amount := 60
+var _budget := 1.0        # theo Quality tier
+var _zoom_factor := 1.0   # zoom out giảm hạt (design/03 §4.4)
 
 func _ready() -> void:
 	add_to_group("motes")
@@ -27,5 +29,13 @@ func _process(_delta: float) -> void:
 		global_position = target.global_position
 
 func set_budget(ratio: float) -> void:
-	amount = maxf(8.0, float(_base_amount) * ratio)
+	_budget = ratio
+	_apply_amount()
+
+func set_zoom_factor(f: float) -> void:
+	_zoom_factor = clampf(f, 0.35, 1.2)
+	_apply_amount()
+
+func _apply_amount() -> void:
+	amount = maxi(6, int(float(_base_amount) * _budget * _zoom_factor))
 	restart()

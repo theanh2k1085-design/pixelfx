@@ -102,3 +102,6 @@ func recenter() -> void:
 	free_look = false
 	if follow_target:
 		global_position = follow_target.global_position
+
+func zoom_target() -> float:
+	return _zoom_target

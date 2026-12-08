@@ -1,6 +1,6 @@
 extends Node2D
-## WorldChunk — 1 chunk 32×32 tile (1024 px): nền bằng TileMapLayer (atlas thật),
-## props (cây/đá/sóng) vẽ procedural tất định theo toạ độ. Xem design/03 §2.
+## WorldChunk — 1 chunk 32×32 tile (1024 px): nền TileMapLayer (atlas thật),
+## va chạm run-length (nước + tường/nhà), props vẽ procedural. Xem design/03 §2.
 
 class_name WorldChunk
 
@@ -8,14 +8,23 @@ const CHUNK_TILES := 32
 const TILE := 32
 const CHUNK_PX := TILE * CHUNK_TILES
 
+# Ô chặn đường đi: nước + kết cấu nhà (cửa/sàn đi được)
+const BLOCKED := ["water", "water_deep", "wall", "roof", "window"]
+
 var coord := Vector2i.ZERO
 
 func _ready() -> void:
+	var cells := _build_cells()          # ma trận tên ô 32×32 (gồm cả nhà)
+
 	var ground := TileMapLayer.new()
 	ground.name = "Ground"
 	ground.tile_set = TilesetBuilder.build()
 	add_child(ground)
-	_fill_ground(ground)
+	for ty in CHUNK_TILES:
+		for tx in CHUNK_TILES:
+			ground.set_cell(Vector2i(tx, ty), 0, TilesetBuilder.atlas(cells[ty][tx]))
+
+	_build_collision(cells)
 
 	var props := Props.new()
 	props.coord = coord
@@ -31,16 +40,20 @@ func _ready() -> void:
 		light.add_to_group("lights")
 		add_child(light)
 
-# --- Nền: TileMapLayer ---
+# --- Ma trận ô: địa hình + nhà ---
 
-func _fill_ground(ground: TileMapLayer) -> void:
+func _build_cells() -> Array:
 	var origin := Vector2(coord) * float(CHUNK_PX)
+	var cells := []
 	for ty in CHUNK_TILES:
+		var row := []
 		for tx in CHUNK_TILES:
 			var p := origin + Vector2(tx, ty) * TILE
-			ground.set_cell(Vector2i(tx, ty), 0, TilesetBuilder.atlas(_tile_name(p, tx, ty)))
+			row.append(_tile_name(p, tx, ty))
+		cells.append(row)
 	if coord == Vector2i.ZERO:
-		_build_house(ground)
+		_paint_house(cells)
+	return cells
 
 func _tile_name(world_p: Vector2, tx: int, ty: int) -> String:
 	var ry := _river_y(world_p.x)
@@ -48,11 +61,9 @@ func _tile_name(world_p: Vector2, tx: int, ty: int) -> String:
 	if d < 58.0:
 		return "water_deep" if d < 24.0 else "water"
 	if d < 78.0:
-		# bờ: lát đá/lá sen thỉnh thoảng
 		if (tx + ty) % 7 == 0:
 			return "lily" if _river_y(world_p.x) > world_p.y else "sand"
 		return "sand"
-	# đường đất quanh nhà (chunk 0,0)
 	if coord == Vector2i.ZERO and _near_house(Vector2(tx, ty) * TILE):
 		return "dirt"
 	match (tx * 7 + ty * 13 + coord.x * 5 + coord.y * 3) % 11:
@@ -64,22 +75,44 @@ func _tile_name(world_p: Vector2, tx: int, ty: int) -> String:
 			return "grass_c"
 	return "grass_a"
 
-func _build_house(ground: TileMapLayer) -> void:
-	# nhà sàn 6×4 tile quanh (7..12, 11..14)
+func _paint_house(cells: Array) -> void:
 	for x in range(7, 13):
-		ground.set_cell(Vector2i(x, 13), 0, TilesetBuilder.atlas("floor"))
-		ground.set_cell(Vector2i(x, 14), 0, TilesetBuilder.atlas("floor"))
-		ground.set_cell(Vector2i(x, 11), 0, TilesetBuilder.atlas("wall"))
-		ground.set_cell(Vector2i(x, 10), 0, TilesetBuilder.atlas("roof"))
-	ground.set_cell(Vector2i(8, 11), 0, TilesetBuilder.atlas("window"))
-	ground.set_cell(Vector2i(11, 11), 0, TilesetBuilder.atlas("window"))
-	ground.set_cell(Vector2i(9, 14), 0, TilesetBuilder.atlas("door"))
-	ground.set_cell(Vector2i(10, 14), 0, TilesetBuilder.atlas("door"))
-	# bắc cầu qua sông nếu sông cắt gần nhà
-	for x in range(5, 7):
+		cells[13][x] = "floor"
+		cells[14][x] = "floor"
+		cells[11][x] = "wall"
+		cells[10][x] = "roof"
+	cells[11][8] = "window"
+	cells[11][11] = "window"
+	cells[14][9] = "door"
+	cells[14][10] = "door"
+	for x in range(5, 7):      # bắc cầu qua sông gần nhà
 		for y in range(12, 15):
 			if _is_water(Vector2(x, y) * TILE):
-				ground.set_cell(Vector2i(x, y), 0, TilesetBuilder.atlas("bridge"))
+				cells[y][x] = "bridge"
+
+# --- Va chạm: gộp run ngang thành hình chữ nhật (nhẹ hơn 1 shape/ô) ---
+
+func _build_collision(cells: Array) -> void:
+	var body := StaticBody2D.new()
+	body.name = "Collision"
+	body.collision_layer = 1
+	body.collision_mask = 0
+	add_child(body)
+	for ty in CHUNK_TILES:
+		var run_start := -1
+		for tx in range(CHUNK_TILES + 1):
+			var blocked := tx < CHUNK_TILES and BLOCKED.has(cells[ty][tx])
+			if blocked and run_start < 0:
+				run_start = tx
+			elif not blocked and run_start >= 0:
+				var shape := CollisionShape2D.new()
+				var rect := RectangleShape2D.new()
+				var w := (tx - run_start) * TILE
+				rect.size = Vector2(w, TILE)
+				shape.shape = rect
+				shape.position = Vector2(run_start * TILE + w * 0.5, ty * TILE + TILE * 0.5)
+				body.add_child(shape)
+				run_start = -1
 
 static func _river_y(x: float) -> float:
 	return 512.0 + sin(x * 0.004) * 260.0 + sin(x * 0.0013) * 160.0
@@ -100,14 +133,12 @@ class Props extends Node2D:
 		rng.seed = hash(coord) & 0x7FFFFFFF
 		var origin := Vector2(coord) * float(CHUNK_PX)
 
-		# sóng lấp lánh trên sông
-		for i in 18:
+		for i in 18:      # sóng lấp lánh trên sông
 			var t := Vector2(rng.randf_range(0, CHUNK_PX), rng.randf_range(0, CHUNK_PX))
 			if WorldChunk._is_water(origin + t):
 				draw_rect(Rect2(t, Vector2(10, 3)), Color8(70, 122, 150))
 
-		# cây: thân + tán tròn (12 cây/chunk)
-		for i in 12:
+		for i in 12:      # cây: thân + tán tròn
 			var t := Vector2(rng.randf_range(16, CHUNK_PX - 32), rng.randf_range(16, CHUNK_PX - 40))
 			if WorldChunk._is_water(origin + t) or _near_house(t):
 				continue
@@ -116,8 +147,7 @@ class Props extends Node2D:
 			var leaf := Color8(30, 58, 34) if rng.randf() < 0.5 else Color8(39, 73, 42)
 			draw_circle(t + Vector2(9 * s, 12 * s), 13 * s, leaf)
 
-		# đá
-		for i in 4:
+		for i in 4:       # đá
 			var t := Vector2(rng.randf_range(16, CHUNK_PX - 32), rng.randf_range(16, CHUNK_PX - 32))
 			if WorldChunk._is_water(origin + t):
 				continue

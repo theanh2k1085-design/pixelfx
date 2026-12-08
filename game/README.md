@@ -23,7 +23,7 @@ vẽ bằng code — mở lên là chạy, sau đó thay dần bằng art thật
    | TAB | Mở/đóng bản thông tin nhân vật (3 tab) |
    | F5 / F9 | Lưu / Tải `slot1` (JSON ở `user://saves/`) |
    | F1–F4, F6 | Nhảy thời gian: rạng đông → sáng → trưa → chiều tà → đêm |
-   | F7 | Demo chuỗi **đột phá**: trận pháp tụ linh → nổ khí (đổi màu theo linh căn) → thăng cấp |
+   | F7 | **Mini-game độ kiếp**: giữ "Tụ Linh" → né lôi theo lane (◀▶) → đột phá cảnh giới |
    | F8 | Bật/tắt Dev HUD (fps · draw call · node · RAM · VFX VRAM · tier) |
    | T | Đổi thời tiết: trời quang → mưa → đom đóm → mưa + đom đóm (overlay màn hình) |
    | Nút "VFX ▶" | Phát lần lượt 18 VFX (12 gốc + 6 biến thể ngũ hành) tại nhân vật |
@@ -73,6 +73,8 @@ game/
 │   ├── character_data.gd    # Resource nhân vật (UI chỉ bind, không tự tính)
 │   ├── character_sprites.gd # bảng frame sprite 4 hướng + normal map (nạp lazy)
 │   ├── player.gd            # Sprite2D + texture_normal + idle 2 frame, di chuyển 4 hướng
+│   ├── npc.gd               # bạn đồng hành: bám vai chính, tự đổi sprite khi đổi vai
+│   ├── breakthrough_minigame.gd  # mini-game độ kiếp (tụ linh + né lôi, F7)
 │   ├── chunk.gd             # chunk 32×32 tile vẽ procedural, tất định theo toạ độ
 │   ├── hills_layer.gd       # đồi parallax (chiều sâu giả lập — design/01 §3.3)
 │   ├── free_camera_2d.gd    # camera cảm ứng: pinch zoom, vuốt, double-tap, pixel snap
