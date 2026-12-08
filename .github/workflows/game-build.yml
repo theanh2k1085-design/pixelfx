@@ -150,7 +150,8 @@ jobs:
           echo "export rc=$RC"
           if [ $RC -ne 0 ]; then
             echo "::error::export rc=$RC (SDK=$SDK ANDROID_HOME=${ANDROID_HOME:-none})"
-            grep -A6 "configuration errors" /tmp/export.log | tail -n +2 | grep -v "at:" | head -5 | cut -c1-240 | sed 's/^/::error::/'
+            grep -A6 "configuration errors" /tmp/export.log | tail -n +2 | grep -v "at:" | head -3 | cut -c1-240 | sed 's/^/::error::/'
+            tail -n 25 /tmp/export.log | grep -viE "first_scan|loading_editor|^godot engine|initializ|verifying|creating autoload|scanning file" | tail -8 | cut -c1-240 | sed 's/^/::error::/'
           fi
           set -e
           test $RC -eq 0
