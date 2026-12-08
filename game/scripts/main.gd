@@ -18,7 +18,8 @@ var camera: FreeCamera2D = null
 var hud: Control = null
 var sheet: CharacterSheet = null
 var sky_rect: ColorRect = null
-var modulate: CanvasModulate = null
+var bg_mod: CanvasModulate = null
+var world_tint: CanvasModulate = null   # đèn ngày/đêm (không đặt tên 'modulate' — đè property của Node2D)
 var hills_far: Node2D = null
 var hills_near: Node2D = null
 var _world_accum := 0.0
@@ -49,8 +50,10 @@ func _process(delta: float) -> void:
 	# Time-of-day: màu trời + màu modulate thế giới + năng lượng đèn hero (design/01 §5.3)
 	if sky_rect:
 		sky_rect.color = TimeOfDay.sky_color()
-	if modulate:
-		modulate.color = TimeOfDay.world_modulate()
+	if world_tint:
+		world_tint.color = TimeOfDay.world_modulate()
+	if bg_mod:
+		bg_mod.color = TimeOfDay.world_modulate()
 	get_tree().call_group("hero_lights", "set_energy", TimeOfDay.light_energy() * 0.9)
 	# streaming chunk — throttle 4 lần/giây
 	_world_accum += delta
@@ -185,6 +188,9 @@ func _build_sky() -> void:
 func _build_parallax() -> void:
 	var bg := ParallaxBackground.new()
 	add_child(bg)
+	# đèn ngày/đêm riêng cho canvas parallax (đồi + mây — canvas tách với world)
+	bg_mod = CanvasModulate.new()
+	bg.add_child(bg_mod)
 	var l1 := ParallaxLayer.new()
 	l1.motion_scale = Vector2(0.25, 0.0)
 	bg.add_child(l1)
@@ -233,10 +239,12 @@ func _build_player() -> void:
 		player.global_position = Vector2(512, 512)
 		camera.recenter()
 		hud.toast("Khí huyết cạn kiệt — hồi phục tại làng Vân Khê"))
+	GameState.player_damaged.connect(func(n):
+		FloatText.spawn(self, player.global_position + Vector2(0, -56), "-" + str(int(n)), Color8(255, 110, 100)))
 
-	modulate = CanvasModulate.new()
-	modulate.color = Color(1, 1, 1)
-	add_child(modulate)
+	world_tint = CanvasModulate.new()
+	world_tint.color = Color(1, 1, 1)
+	add_child(world_tint)
 
 func _build_motes() -> void:
 	var motes := MotesScript.new()

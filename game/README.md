@@ -10,9 +10,21 @@ vẽ bằng code — mở lên là chạy, sau đó thay dần bằng art thật
 - Android: Android Studio/SDK + **Export Templates** cùng phiên bản Godot (Project → Export →
   Install export templates…).
 
+## Xuất APK Android
+
+`export_presets.cfg` đã có preset **Android** sẵn (arm64-v8a + armeabi-v7a cho máy tầm trung/thấp,
+immersive, landscape). 3 bước:
+
+1. Godot → *Project → Export…* → chọn **Android** (lần đầu bấm *Install Export Templates…*).
+2. Cài Android SDK + debug keystore (Project → Export → Android → Keystore → *Create debug keystore*).
+3. Bấm **Export Project** → ra `build/tutien.apk` (đổi `gradle_build/export_format=1` + đuôi file nếu muốn `.aab`;
+   đổi `package/unique_name` trước khi đăng Play Store).
+
+JSON nội dung (`content/*.json`, `assets/vfx/*.json`) nằm trong `include_filter` — export không mất dữ liệu game.
+
 ## Chạy thử trên máy tính
 
-1. Mở Godot → *Import* → chọn `game/project.godot` → *Run* (F5).
+1. Mở Godot → *Import* → chọn `game/project.godot` → **Play (F5)** — cảnh `main.tscn` đã gán sẵn, chơi ngay.
 2. Điều khiển:
    | Cử chỉ / phím | Tác dụng |
    |---|---|
@@ -80,6 +92,7 @@ game/
 │   ├── npc.gd               # bạn đồng hành: bám vai chính, tự đổi sprite khi đổi vai
 │   ├── enemy.gd             # yêu thú: lang thang/đuổi/trốn, chết rơi loot theo bảng
 │   ├── pickup.gd            # vật phẩm nhặt trong thế giới (tự nhặt khi tới gần)
+│   ├── float_text.gd        # số liệu bay: sát thương / nhặt đồ (Label, tự xoá)
 │   ├── breakthrough_minigame.gd  # mini-game độ kiếp (tụ linh + né lôi, F7)
 │   ├── chunk.gd             # chunk 32×32 tile vẽ procedural, tất định theo toạ độ
 │   ├── hills_layer.gd       # đồi parallax (chiều sâu giả lập — design/01 §3.3)

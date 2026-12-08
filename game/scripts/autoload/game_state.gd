@@ -12,6 +12,7 @@ var dirty_chunks := {}           # "chunk:x,y" -> Dictionary state đã đổi
 signal active_changed(c: CharacterData)
 signal quest_completed(quest: Dictionary)
 signal player_fainted
+signal player_damaged(amount: float)
 
 var quest_done := {}               # id -> true
 var _check_accum := 0.0
@@ -76,9 +77,31 @@ func player_take_damage(n: float) -> void:
 		return
 	var kh := maxf(0.0, float(active.stats.get("khi_huyet", 100)) - n)
 	active.stats["khi_huyet"] = kh
+	player_damaged.emit(n)
 	if kh <= 0.0:
 		active.stats["khi_huyet"] = float(active.stats.get("khi_huyet_max", 100)) * 0.5
 		player_fainted.emit()
+
+## Dùng vật phẩm (đan dược...): áp stat_mods từ content/items.json, trừ 1 phần.
+func use_item(id: String) -> bool:
+	var c := active
+	if c == null or count_item(id) <= 0:
+		return false
+	var item := ContentDB.item(id)
+	if item.is_empty():
+		return false
+	for k in item.get("stat_mods", {}).keys():
+		var v := float(item["stat_mods"][k])
+		var key := str(k)
+		if key == "tu_vi":
+			c.tu_vi = maxf(0.0, c.tu_vi + v)
+		elif key == "khi_huyet":
+			var mx := float(c.stats.get("khi_huyet_max", 100))
+			c.stats["khi_huyet"] = clampf(float(c.stats.get("khi_huyet", mx)) + v, 1.0, mx)
+		else:
+			c.stats[key] = float(c.stats.get(key, 0.0)) + v
+	add_item(id, -1)
+	return true
 
 # --- Nhiệm vụ (data-driven, design/04 §1) ---
 

@@ -39,6 +39,8 @@ func _collect() -> void:
 	visible = false
 	_respawn_t = RESPAWN_SEC
 	GameState.add_item(item_id, amount)
+	var item := ContentDB.item(item_id)
+	FloatText.spawn(get_parent(), global_position, "+%d %s" % [amount, str(item.get("name", item_id))], Color8(150, 235, 255))
 	VfxLibrary.play(get_parent(), "gem-spin", global_position + Vector2(0, -12))
 
 func _draw() -> void:

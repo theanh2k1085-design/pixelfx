@@ -26,7 +26,7 @@ func _check_scripts() -> void:
 		"res://scripts/player.gd", "res://scripts/chunk.gd", "res://scripts/free_camera_2d.gd",
 		"res://scripts/npc.gd", "res://scripts/breakthrough_minigame.gd",
 		"res://scripts/pickup.gd", "res://scripts/inventory_popup.gd",
-		"res://scripts/enemy.gd",
+		"res://scripts/enemy.gd", "res://scripts/float_text.gd",
 		"res://scripts/sun_moon.gd", "res://scripts/cloud_layer.gd",
 		"res://scripts/character_sheet.gd", "res://scripts/character_data.gd",
 		"res://scripts/vfx_player.gd", "res://scripts/vfx_library.gd", "res://scripts/vfx_sheet.gd",
