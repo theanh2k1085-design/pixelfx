@@ -54,19 +54,46 @@ jobs:
             sed -i 's|keystore/release=""|keystore/release="/tmp/release.keystore"|' game/export_presets.cfg
           fi
 
-      - name: Ensure Android export templates (tự tải nếu container thiếu)
+      - name: Ensure Android export templates (tìm trong image hoặc tự tải)
         run: |
+          set -e
           RAW="$(godot --version | head -n1)"
           VER="${RAW%%.official*}"
-          TPL="$HOME/.local/share/godot/export_templates/$VER"
-          echo "godot=$RAW tpl_dir=$TPL"
-          if [ ! -d "$TPL" ]; then
-            TAG="$(echo "$VER" | sed 's/\.stable$/-stable/')"
-            echo "Templates missing — downloading $TAG ..."
-            curl -fsSL -o /tmp/tpl.tpz "https://github.com/godotengine/godot/releases/download/${TAG}/Godot_v${TAG}_export_templates.tpz"
-            python3 -c "import zipfile,os,shutil;ver=os.popen('godot --version | head -n1').read().strip().split('.official')[0];dst=os.path.expanduser('~/.local/share/godot/export_templates/')+ver;os.makedirs(dst,exist_ok=True);z=zipfile.ZipFile('/tmp/tpl.tpz');[shutil.move(z.extract(n,'/tmp/tpl'),dst+'/'+os.path.basename(n)) for n in z.namelist() if n.startswith('templates/') and not n.endswith('/')]"
+          DST="$HOME/.local/share/godot/export_templates/$VER"
+          echo "godot=$RAW VER=$VER HOME=$HOME DST=$DST"
+          if [ ! -d "$DST" ]; then
+            for cand in /root/.local/share/godot/export_templates/* \
+                        /usr/share/godot/export_templates/* \
+                        /usr/local/share/godot/export_templates/* \
+                        /opt/godot*/export_templates/*; do
+              if [ -d "$cand" ] && ls "$cand" | grep -q android; then
+                echo "Found image templates: $cand"
+                mkdir -p "$DST"
+                cp -r "$cand"/. "$DST"/
+                break
+              fi
+            done
           fi
-          ls "$TPL" | head -8
+          if [ ! -d "$DST" ]; then
+            TAG="$(echo "$VER" | sed 's/\.stable$/-stable/')"
+            URL="https://github.com/godotengine/godot/releases/download/${TAG}/Godot_v${TAG}_export_templates.tpz"
+            echo "Downloading $URL ..."
+            if command -v curl >/dev/null 2>&1; then curl -fsSL -o /tmp/tpl.tpz "$URL"
+            elif command -v wget >/dev/null 2>&1; then wget -q -O /tmp/tpl.tpz "$URL"
+            else python3 -c "import urllib.request,sys;urllib.request.urlretrieve(sys.argv[1],'/tmp/tpl.tpz')" "$URL"
+            fi
+            mkdir -p "$DST"
+            python3 - "$DST" <<'PYEOF'
+          import zipfile, os, shutil, sys
+          dst = sys.argv[1]
+          z = zipfile.ZipFile("/tmp/tpl.tpz")
+          for n in z.namelist():
+              if n.startswith("templates/") and not n.endswith("/"):
+                  shutil.move(z.extract(n, "/tmp/tplx"), os.path.join(dst, os.path.basename(n)))
+          PYEOF
+          fi
+          ls "$DST" | head -8
+          test -f "$DST/android_debug.apk"
 
       - name: Export APK (debug)
         run: |
