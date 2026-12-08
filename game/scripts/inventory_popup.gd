@@ -101,6 +101,7 @@ func _on_cell_pressed(id: String, _btn: Button) -> void:
 func _on_use_pressed() -> void:
 	if _selected == "" or GameState.use_item(_selected) == false:
 		return
+	Sfx.play("craft")
 	_rebuild_grid()
 	_on_cell_pressed(_selected, null)
 	_detail_label.text = "✅ Đã dùng.\n" + _detail_label.text

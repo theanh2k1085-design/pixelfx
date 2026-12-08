@@ -89,6 +89,7 @@ func facing_dir() -> Vector2:
 
 func attack() -> void:
 	var dir := facing_dir()
+	Sfx.play("slash")
 	VfxLibrary.play(get_parent(), "sword-slash", global_position + dir * 34.0 + Vector2(0, -18), facing == "left")
 	var power := 22.0
 	if GameState.active:

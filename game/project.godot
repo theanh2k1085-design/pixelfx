@@ -20,6 +20,7 @@ SaveMgr="*res://scripts/autoload/save_manager.gd"
 Quality="*res://scripts/autoload/quality.gd"
 TimeOfDay="*res://scripts/autoload/time_of_day.gd"
 World="*res://scripts/autoload/chunk_manager.gd"
+Sfx="*res://scripts/autoload/audio_manager.gd"
 
 [display]
 

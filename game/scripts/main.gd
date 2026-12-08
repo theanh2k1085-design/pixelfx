@@ -151,11 +151,13 @@ func _finish_breakthrough(success: bool) -> void:
 					break
 		c.tu_vi = 0.0
 		hud.toast("Đột phá thành công: %s!" % c.realm_label())
+		Sfx.play("levelup")
 		VfxLibrary.play_for(self, "mana-burst", player.global_position + Vector2(0, -40))
 		VfxLibrary.play(self, "level-up", player.global_position + Vector2(0, -90))
 	else:
 		c.tu_vi = maxf(0.0, c.tu_vi * 0.9)
 		hud.toast("Đột phá thất bại — tu vi tổn thất nhẹ.")
+		Sfx.play("faint", -4.0)
 	GameState.check_quests()
 
 # --- Dựng scene ---

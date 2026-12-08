@@ -150,6 +150,7 @@ func _kiep_tick(delta: float) -> void:
 func _strike() -> void:
 	var lane := _bolt_lane
 	_bolt_lane = -1
+	Sfx.play("thunder")
 	_flash_t[lane] = 1.0
 	VfxLibrary.play(self, "lightning-strike", Vector2(LANE_X[lane], 190))
 	if lane == _lane:

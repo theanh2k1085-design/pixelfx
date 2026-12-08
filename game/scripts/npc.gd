@@ -15,6 +15,7 @@ var _anim_t := 0.0
 var _frame := 0
 
 func _ready() -> void:
+	add_to_group("companions")          # minimap chấm vàng
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
 	rect.size = Vector2(20, 24)

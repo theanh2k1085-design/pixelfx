@@ -19,6 +19,7 @@ func _ready() -> void:
 	_build_dpad()
 	_build_toast()
 	_build_quest_tracker()
+	_build_minimap()
 	GameState.quest_completed.connect(func(q):
 		toast("Hoàn thành nhiệm vụ: " + str(q.get("name", ""))))
 
@@ -42,6 +43,7 @@ func _process(delta: float) -> void:
 		for q in GameState.active_quests():
 			lines.append("• %s  (%s)" % [str(q.name), str(q.progress)])
 		_quest_label.text = "\n".join(lines)
+	# minimap vẽ lại 4 lần/giây (tự _process bên minimap)
 
 func toast(msg: String) -> void:
 	if _toast_label == null:
@@ -56,6 +58,7 @@ func _make_button(text: String, size: Vector2) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = size
+	b.pressed.connect(func(): Sfx.play("click", -6.0))
 	return b
 
 func _build_top_bar() -> void:
@@ -181,3 +184,9 @@ func _build_quest_tracker() -> void:
 	_quest_label.add_theme_color_override("font_color", Color(1.0, 0.96, 0.85, 0.92))
 	_quest_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_quest_label)
+
+func _build_minimap() -> void:
+	var mm := Minimap.new()
+	mm.player = player
+	mm.position = Vector2(640 - 96 - 12, 66)     # dưới top bar, sát mép phải
+	add_child(mm)

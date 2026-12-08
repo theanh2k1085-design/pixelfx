@@ -39,6 +39,7 @@ JSON nội dung (`content/*.json`, `assets/vfx/*.json`) nằm trong `include_fil
    | F8 | Bật/tắt Dev HUD (fps · draw call · node · RAM · VFX VRAM · tier) |
    | T | Đổi thời tiết: trời quang → mưa → đom đóm → mưa + đom đóm (overlay màn hình) |
    | J / nút "Chém ⚔" | Chém yêu thú trước mặt (tầm 80 px, sát thương tăng theo Thể phách) |
+   | — | Minimap góc phải: mũi tên hướng đi, yêu thú (đỏ), vật phẩm (xanh), làng (vàng) |
    | — | Nhặt linh thạch/linh thảo quanh làng (tới gần là tự nhặt) · tracker nhiệm vụ góc trái |
    | Nút "VFX ▶" | Phát lần lượt 18 VFX (12 gốc + 6 biến thể ngũ hành) tại nhân vật |
    | Nút "Chất lượng" | Xoay tier Thấp → Trung → Cao (30/60 fps) |
@@ -93,6 +94,7 @@ game/
 │   ├── enemy.gd             # yêu thú: lang thang/đuổi/trốn, chết rơi loot theo bảng
 │   ├── pickup.gd            # vật phẩm nhặt trong thế giới (tự nhặt khi tới gần)
 │   ├── float_text.gd        # số liệu bay: sát thương / nhặt đồ (Label, tự xoá)
+│   ├── minimap.gd           # bản đồ nhỏ góc phải (_draw, 4 lần/giây)
 │   ├── breakthrough_minigame.gd  # mini-game độ kiếp (tụ linh + né lôi, F7)
 │   ├── chunk.gd             # chunk 32×32 tile vẽ procedural, tất định theo toạ độ
 │   ├── hills_layer.gd       # đồi parallax (chiều sâu giả lập — design/01 §3.3)
@@ -106,10 +108,12 @@ game/
 │   ├── vfx_player.gd        # phát VFX (loop/one-shot, blend additive cho "khí")
 │   ├── vfx_library.gd       # thư viện VFX nạp LAZY (giữ RAM mobile trong tầm)
 │   ├── gfx.gd               # tiện ích không asset (texture đèn radial…)
-│   └── autoload/            # ContentDB · GameState · SaveMgr · Quality · TimeOfDay · World
+│   └── autoload/            # ContentDB · GameState · SaveMgr · Quality · TimeOfDay · World · Sfx
 └── tools/
     ├── validate_content.gd  # check JSON/id — chạy trong CI
-    └── smoke_test.gd        # smoke không GPU: script/asset/VFX/tileset/save roundtrip (CI)
+    ├── smoke_test.gd        # smoke không GPU: script/asset/VFX/tileset/save roundtrip (CI)
+    ├── gen_audio.py         # sinh 10 SFX WAV tổng hợp -> game/assets/audio/
+    └── gen_characters.py    # sinh sprite sheet nam/nữ + normal map -> game/assets/chars/
 ```
 
 ## Thay art thật vào đâu
@@ -132,6 +136,9 @@ python3 game/tools/gen_characters.py
 
 # VFX: 12 effect + 6 biến thể ngũ hành từ repo pixelfx -> game/assets/vfx/
 bash game/tools/export_vfx.sh
+
+# Âm thanh: 10 SFX tổng hợp (click/pickup/hit/slash/levelup/quest/faint/thunder/die/craft)
+python3 game/tools/gen_audio.py
 ```
 
 ## Benchmark hiệu năng (design/05)

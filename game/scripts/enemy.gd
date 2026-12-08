@@ -66,11 +66,13 @@ func take_damage(n: float) -> void:
 	hp -= n
 	_hit_flash = 0.18
 	FloatText.spawn(get_parent(), global_position + Vector2(0, -34), str(int(n)), Color8(255, 224, 130))
+	Sfx.play("hit")
 	queue_redraw()
 	if hp <= 0.0:
 		_die()
 
 func _die() -> void:
+	Sfx.play("die", -2.0)
 	VfxLibrary.play(get_parent(), "poof", global_position + Vector2(0, -14))
 	_roll_loot()
 	if GameState.active:

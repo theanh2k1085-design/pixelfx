@@ -20,6 +20,7 @@ func setup(id: String, n: int) -> void:
 	amount = n
 
 func _ready() -> void:
+	add_to_group("pickups")            # minimap nhọn xanh
 	_player = get_tree().get_first_node_in_group("player")
 
 func _process(delta: float) -> void:
@@ -42,6 +43,7 @@ func _collect() -> void:
 	var item := ContentDB.item(item_id)
 	FloatText.spawn(get_parent(), global_position, "+%d %s" % [amount, str(item.get("name", item_id))], Color8(150, 235, 255))
 	VfxLibrary.play(get_parent(), "gem-spin", global_position + Vector2(0, -12))
+	Sfx.play("pickup")
 
 func _draw() -> void:
 	var bob := sin(_bob_t * 2.2) * 2.0
